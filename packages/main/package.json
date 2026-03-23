@@ -49,9 +49,9 @@
     "@types/nodemailer": "^6.4.14",
     "@types/qrcode": "^1.5.5",
     "@types/uuid": "^10.0.0",
-    "drizzle-kit": "^0.31.6",
+    "drizzle-kit": "^0.31.10",
     "electron-devtools-installer": "4.0.0",
-    "typescript": "5.9.2",
+    "typescript": "5.9.3",
     "vite": "7.1.6"
   }
 }
