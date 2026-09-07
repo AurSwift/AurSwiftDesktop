@@ -1,31 +1,34 @@
-import { ipcRenderer } from "electron";
+import { ipcRenderer } from 'electron'
 
-export const categoryAPI = {
-  create: (categoryData: {
-    name: string;
-    description?: string;
-    businessId: string;
-    sortOrder?: number;
-  }) => ipcRenderer.invoke("categories:create", categoryData),
+import {
+  CATEGORY_IPC_CHANNELS,
+  type CategoryAPI,
+  type CategoryChildrenPaginationInput,
+  type CategoryCreateInput,
+  type CategoryUpdateInput,
+} from '@app/shared/ipc'
+
+export const categoryAPI: CategoryAPI = {
+  create: (categoryData: CategoryCreateInput) =>
+    ipcRenderer.invoke(CATEGORY_IPC_CHANNELS.create, categoryData),
 
   getByBusiness: (businessId: string) =>
-    ipcRenderer.invoke("categories:getByBusiness", businessId),
+    ipcRenderer.invoke(CATEGORY_IPC_CHANNELS.getByBusiness, businessId),
 
-  getStats: (businessId: string) =>
-    ipcRenderer.invoke("categories:getStats", businessId),
+  getStats: (businessId: string) => ipcRenderer.invoke(CATEGORY_IPC_CHANNELS.getStats, businessId),
 
-  getById: (id: string) => ipcRenderer.invoke("categories:getById", id),
+  getById: (id: string) => ipcRenderer.invoke(CATEGORY_IPC_CHANNELS.getById, id),
 
-  update: (id: string, updates: any) =>
-    ipcRenderer.invoke("categories:update", id, updates),
+  update: (id: string, updates: CategoryUpdateInput) =>
+    ipcRenderer.invoke(CATEGORY_IPC_CHANNELS.update, id, updates),
 
-  delete: (id: string) => ipcRenderer.invoke("categories:delete", id),
+  delete: (id: string) => ipcRenderer.invoke(CATEGORY_IPC_CHANNELS.delete, id),
 
   reorder: (businessId: string, categoryIds: string[]) =>
-    ipcRenderer.invoke("categories:reorder", businessId, categoryIds),
+    ipcRenderer.invoke(CATEGORY_IPC_CHANNELS.reorder, businessId, categoryIds),
 
   getVatCategories: (businessId: string) =>
-    ipcRenderer.invoke("categories:getVatCategories", businessId),
+    ipcRenderer.invoke(CATEGORY_IPC_CHANNELS.getVatCategories, businessId),
 
   /**
    * Get direct children of a category with pagination
@@ -36,15 +39,6 @@ export const categoryAPI = {
   getChildren: (
     businessId: string,
     parentId: string | null,
-    pagination: {
-      page: number;
-      pageSize: number;
-    }
-  ) =>
-    ipcRenderer.invoke(
-      "categories:getChildren",
-      businessId,
-      parentId,
-      pagination
-    ),
-};
+    pagination: CategoryChildrenPaginationInput
+  ) => ipcRenderer.invoke(CATEGORY_IPC_CHANNELS.getChildren, businessId, parentId, pagination),
+}

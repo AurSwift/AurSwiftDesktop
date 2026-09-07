@@ -2,6 +2,9 @@ import { ipcRenderer } from 'electron'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CATEGORY_IPC_CHANNELS } from '@app/shared/ipc'
+
+import { categoryAPI } from '../../../packages/preload/src/api/categories'
 import { licenseAPI } from '../../../packages/preload/src/api/license'
 import { rbacAPI } from '../../../packages/preload/src/api/rbac'
 
@@ -60,6 +63,20 @@ describe('preload IPC bridge contract', () => {
 
     await expect(licenseAPI.getStatus()).resolves.toBe(envelope)
     expect(invoke).toHaveBeenCalledWith('license:getStatus')
+  })
+
+  it('maps category wrappers through the shared IPC channel contract', async () => {
+    const envelope = {
+      success: true,
+      categories: [{ id: 'cat-1', name: 'Fresh', businessId: 'business-1' }],
+    }
+
+    invoke.mockResolvedValueOnce(envelope)
+
+    const response = await categoryAPI.getByBusiness('business-1')
+
+    expect(invoke).toHaveBeenCalledWith(CATEGORY_IPC_CHANNELS.getByBusiness, 'business-1')
+    expect(response).toEqual(envelope)
   })
 
   it('fails safely by propagating IPC errors to callers', async () => {

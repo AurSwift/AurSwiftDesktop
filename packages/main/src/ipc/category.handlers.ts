@@ -1,139 +1,99 @@
 // Category Management IPC Handlers
-import { ipcMain } from "electron";
-import { getDatabase } from "../database/index.js";
-import { getLogger } from "../utils/logger.js";
+import {
+  CATEGORY_IPC_CHANNELS,
+  type CategoryChildrenListResult,
+  type CategoryChildrenPaginationInput,
+  type CategoryCreateInput,
+  type CategoryListResult,
+  type CategoryMutationResult,
+  type CategoryStatsResult,
+  type CategoryUpdateInput,
+} from '@app/shared/ipc'
 
-const logger = getLogger("categoryHandlers");
-// let db: any = null; // Removed: Always get fresh DB reference
+import { getDatabase } from '../database/index.js'
+import { registerIpcHandler } from './register-ipc-handler.js'
 
 export function registerCategoryHandlers() {
-  // Category Management IPC handlers
-  ipcMain.handle("categories:create", async (_event, categoryData) => {
-    try {
-      const db = await getDatabase();
-      return await db.categories.createCategoryWithResponse(categoryData);
-    } catch (error: any) {
-      logger.error("Create category IPC error:", error);
-      return {
-        success: false,
-        message: error.message || "Failed to create category",
-      };
-    }
-  });
+  registerIpcHandler<[CategoryCreateInput], CategoryMutationResult>(
+    CATEGORY_IPC_CHANNELS.create,
+    async (_event, categoryData) => {
+      const db = await getDatabase()
+      return await db.categories.createCategoryWithResponse(categoryData)
+    },
+    { fallbackMessage: 'Failed to create category' }
+  )
 
-  ipcMain.handle("categories:getByBusiness", async (_event, businessId) => {
-    try {
-      const db = await getDatabase();
-      return await db.categories.getCategoriesByBusinessWithResponse(
-        businessId
-      );
-    } catch (error: any) {
-      logger.error("Get categories by business IPC error:", error);
-      return {
-        success: false,
-        message: error.message || "Failed to get categories",
-      };
-    }
-  });
+  registerIpcHandler<[string], CategoryListResult>(
+    CATEGORY_IPC_CHANNELS.getByBusiness,
+    async (_event, businessId) => {
+      const db = await getDatabase()
+      return await db.categories.getCategoriesByBusinessWithResponse(businessId)
+    },
+    { fallbackMessage: 'Failed to get categories' }
+  )
 
-  // Get category stats (optimized for dashboards)
-  ipcMain.handle("categories:getStats", async (_event, businessId) => {
-    try {
-      const db = await getDatabase();
-      const stats = await db.categories.getCategoryStats(businessId);
+  registerIpcHandler<[string], CategoryStatsResult>(
+    CATEGORY_IPC_CHANNELS.getStats,
+    async (_event, businessId) => {
+      const db = await getDatabase()
+      const stats = await db.categories.getCategoryStats(businessId)
       return {
         success: true,
         data: stats,
-      };
-    } catch (error: any) {
-      logger.error("Get category stats IPC error:", error);
-      return {
-        success: false,
-        message: error.message || "Failed to get category stats",
-      };
-    }
-  });
+      }
+    },
+    { fallbackMessage: 'Failed to get category stats' }
+  )
 
-  ipcMain.handle("categories:getById", async (_event, id) => {
-    try {
-      const db = await getDatabase();
-      return await db.categories.getCategoryByIdWithResponse(id);
-    } catch (error: any) {
-      logger.error("Get category by ID IPC error:", error);
-      return {
-        success: false,
-        message: error.message || "Failed to get category",
-      };
-    }
-  });
+  registerIpcHandler<[string], CategoryMutationResult>(
+    CATEGORY_IPC_CHANNELS.getById,
+    async (_event, id) => {
+      const db = await getDatabase()
+      return await db.categories.getCategoryByIdWithResponse(id)
+    },
+    { fallbackMessage: 'Failed to get category' }
+  )
 
-  ipcMain.handle("categories:update", async (_event, id, updates) => {
-    try {
-      const db = await getDatabase();
-      return await db.categories.updateCategoryWithResponse(id, updates);
-    } catch (error: any) {
-      logger.error("Update category IPC error:", error);
-      return {
-        success: false,
-        message: error.message || "Failed to update category",
-      };
-    }
-  });
+  registerIpcHandler<[string, CategoryUpdateInput], CategoryMutationResult>(
+    CATEGORY_IPC_CHANNELS.update,
+    async (_event, id, updates) => {
+      const db = await getDatabase()
+      return await db.categories.updateCategoryWithResponse(id, updates)
+    },
+    { fallbackMessage: 'Failed to update category' }
+  )
 
-  ipcMain.handle("categories:delete", async (_event, id) => {
-    try {
-      const db = await getDatabase();
-      return await db.categories.deleteCategoryWithResponse(id);
-    } catch (error: any) {
-      logger.error("Delete category IPC error:", error);
-      return {
-        success: false,
-        message: error.message || "Failed to delete category",
-      };
-    }
-  });
+  registerIpcHandler<[string], CategoryMutationResult>(
+    CATEGORY_IPC_CHANNELS.delete,
+    async (_event, id) => {
+      const db = await getDatabase()
+      return await db.categories.deleteCategoryWithResponse(id)
+    },
+    { fallbackMessage: 'Failed to delete category' }
+  )
 
-  ipcMain.handle(
-    "categories:reorder",
+  registerIpcHandler<[string, string[]], CategoryListResult>(
+    CATEGORY_IPC_CHANNELS.reorder,
     async (_event, businessId, categoryIds) => {
-      try {
-        const db = await getDatabase();
-        return await db.categories.reorderCategoriesWithResponse(
-          businessId,
-          categoryIds
-        );
-      } catch (error: any) {
-        logger.error("Reorder categories IPC error:", error);
-        return {
-          success: false,
-          message: error.message || "Failed to reorder categories",
-        };
-      }
-    }
-  );
+      const db = await getDatabase()
+      return await db.categories.reorderCategoriesWithResponse(businessId, categoryIds)
+    },
+    { fallbackMessage: 'Failed to reorder categories' }
+  )
 
-  // Get category children with pagination (for lazy loading large category trees)
-  ipcMain.handle(
-    "categories:getChildren",
+  registerIpcHandler<
+    [string, string | null, CategoryChildrenPaginationInput],
+    CategoryChildrenListResult
+  >(
+    CATEGORY_IPC_CHANNELS.getChildren,
     async (_event, businessId, parentId, pagination) => {
-      try {
-        const db = await getDatabase();
-        const result = await db.categories.getCategoryChildren(
-          businessId,
-          parentId,
-          pagination
-        );
-        return {
-          success: true,
-          data: result,
-        };
-      } catch (error: any) {
-        logger.error("Get category children IPC error:", error);
-        return {
-          success: false,
-          message: error.message || "Failed to get categories",
-        };
+      const db = await getDatabase()
+      const result = await db.categories.getCategoryChildren(businessId, parentId, pagination)
+      return {
+        success: true,
+        data: result,
       }
-    }
-  );
+    },
+    { fallbackMessage: 'Failed to get categories' }
+  )
 }

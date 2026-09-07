@@ -9,6 +9,10 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./ipc": {
+      "types": "./src/ipc/index.ts",
+      "default": "./src/ipc/index.ts"
+    },
     "./constants/permissions": {
       "types": "./src/constants/permissions.ts",
       "default": "./src/constants/permissions.ts"
@@ -21,4 +25,3 @@
     "typescript": "5.9.2"
   }
 }
-
