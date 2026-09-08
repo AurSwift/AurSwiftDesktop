@@ -1,54 +1,42 @@
-import { Power } from "lucide-react";
-import { useEffect, useState } from "react";
-import { getLogger } from "@/shared/utils/logger";
+import { Power } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
-const logger = getLogger("auth-header");
+import { getLogger } from '@/shared/utils/logger'
+
+const logger = getLogger('auth-header')
 
 /**
- * Compact top bar for the auth shell (light theme).
+ * Compact top bar for the auth shell.
  * Shows clock-in/out button, live clock, and power button.
  */
 export function AuthHeader() {
-  const [time, setTime] = useState(() => new Date());
+  const [time, setTime] = useState(() => new Date())
 
   useEffect(() => {
-    const interval = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(interval);
-  }, []);
+    const interval = setInterval(() => setTime(new Date()), 1000)
+    return () => clearInterval(interval)
+  }, [])
 
-  const hh = String(time.getHours()).padStart(2, "0");
-  const mm = String(time.getMinutes()).padStart(2, "0");
-  const dd = String(time.getDate()).padStart(2, "0");
-  const mo = String(time.getMonth() + 1).padStart(2, "0");
-  const yy = time.getFullYear();
+  const hh = String(time.getHours()).padStart(2, '0')
+  const mm = String(time.getMinutes()).padStart(2, '0')
+  const dd = String(time.getDate()).padStart(2, '0')
+  const mo = String(time.getMonth() + 1).padStart(2, '0')
+  const yy = time.getFullYear()
 
   const handleCloseApp = async () => {
     try {
-      await window.appAPI.quit();
+      await window.appAPI.quit()
     } catch (error) {
-      logger.error("Failed to close app:", error);
+      logger.error('Failed to close app:', error)
     }
-  };
+  }
 
   return (
-    <div
-      className="absolute top-0 left-0 right-0 flex items-center justify-between px-7 z-20"
-      style={{
-        height: 52,
-        borderBottom: "1px solid rgba(0,0,0,0.08)",
-        background: "rgba(255,255,255,0.85)",
-        backdropFilter: "blur(12px)",
-        boxShadow: "0 1px 0 rgba(0,0,0,0.05)",
-      }}
-    >
+    <div className="absolute left-0 right-0 top-0 z-20 flex h-[52px] items-center justify-between border-b border-sidebar-border bg-sidebar/95 px-7 shadow-[0_1px_0_rgba(255,255,255,0.03)] backdrop-blur">
       <div />
 
-      {/* Center: Live clock */}
-      <div
-        className="font-mono text-[13px] tracking-wider"
-        style={{ color: "#64748b" }}
-      >
-        <span className="font-medium" style={{ color: "#1e293b" }}>
+      <div className="font-mono text-[13px] text-muted-foreground">
+        <span className="font-semibold text-foreground">
           {hh}:{mm}
         </span>
         &nbsp;&middot;&nbsp;
@@ -57,28 +45,12 @@ export function AuthHeader() {
         </span>
       </div>
 
-      {/* Right: Power button */}
       <button
         onClick={handleCloseApp}
-        className="flex items-center gap-2 px-4 py-1.5 rounded-[10px] text-[11px] font-semibold uppercase tracking-wider cursor-pointer transition-all duration-200"
-        style={{
-          border: "1px solid rgba(0,0,0,0.1)",
-          background: "#FFFFFF",
-          color: "#64748b",
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = "rgba(91,164,217,0.5)";
-          e.currentTarget.style.color = "#2B6CB0";
-          e.currentTarget.style.background = "rgba(91,164,217,0.08)";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = "rgba(0,0,0,0.1)";
-          e.currentTarget.style.color = "#64748b";
-          e.currentTarget.style.background = "#FFFFFF";
-        }}
+        className="flex cursor-pointer items-center gap-2 rounded-[10px] border border-sidebar-border bg-muted/35 px-4 py-1.5 text-[11px] font-semibold uppercase text-muted-foreground transition-all duration-200 hover:border-sidebar-primary/45 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       >
-        <Power className="w-3.5 h-3.5" />
+        <Power className="h-3.5 w-3.5" />
       </button>
     </div>
-  );
+  )
 }
