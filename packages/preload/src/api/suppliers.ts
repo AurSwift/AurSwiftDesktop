@@ -1,29 +1,24 @@
-import { ipcRenderer } from "electron";
+import { ipcRenderer } from 'electron'
 
-export interface CreateSupplierData {
-  name: string;
-  contactPerson?: string;
-  email?: string;
-  phone?: string;
-  address?: string;
-  businessId: string;
-  isActive?: boolean;
-}
+import {
+  SUPPLIER_IPC_CHANNELS,
+  type SupplierAPI,
+  type SupplierCreateInput,
+  type SupplierUpdateInput,
+} from '@app/shared/ipc'
 
-export const suppliersAPI = {
-  create: (supplierData: CreateSupplierData) =>
-    ipcRenderer.invoke("suppliers:create", supplierData),
+export type CreateSupplierData = SupplierCreateInput
 
-  getById: (supplierId: string) =>
-    ipcRenderer.invoke("suppliers:getById", supplierId),
+export const suppliersAPI: SupplierAPI = {
+  create: (supplierData: SupplierCreateInput) =>
+    ipcRenderer.invoke(SUPPLIER_IPC_CHANNELS.create, supplierData),
+  getById: (supplierId: string) => ipcRenderer.invoke(SUPPLIER_IPC_CHANNELS.getById, supplierId),
 
   getByBusiness: (businessId: string, includeInactive?: boolean) =>
-    ipcRenderer.invoke("suppliers:getByBusiness", businessId, includeInactive),
+    ipcRenderer.invoke(SUPPLIER_IPC_CHANNELS.getByBusiness, businessId, includeInactive),
 
-  update: (supplierId: string, updates: Partial<CreateSupplierData>) =>
-    ipcRenderer.invoke("suppliers:update", supplierId, updates),
+  update: (supplierId: string, updates: SupplierUpdateInput) =>
+    ipcRenderer.invoke(SUPPLIER_IPC_CHANNELS.update, supplierId, updates),
 
-  delete: (supplierId: string) =>
-    ipcRenderer.invoke("suppliers:delete", supplierId),
-};
-
+  delete: (supplierId: string) => ipcRenderer.invoke(SUPPLIER_IPC_CHANNELS.delete, supplierId),
+}

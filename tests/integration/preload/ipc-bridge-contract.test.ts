@@ -2,11 +2,12 @@ import { ipcRenderer } from 'electron'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CATEGORY_IPC_CHANNELS } from '@app/shared/ipc'
+import { CATEGORY_IPC_CHANNELS, SUPPLIER_IPC_CHANNELS } from '@app/shared/ipc'
 
 import { categoryAPI } from '../../../packages/preload/src/api/categories'
 import { licenseAPI } from '../../../packages/preload/src/api/license'
 import { rbacAPI } from '../../../packages/preload/src/api/rbac'
+import { suppliersAPI } from '../../../packages/preload/src/api/suppliers'
 
 describe('preload IPC bridge contract', () => {
   const invoke = vi.mocked(ipcRenderer.invoke)
@@ -76,6 +77,20 @@ describe('preload IPC bridge contract', () => {
     const response = await categoryAPI.getByBusiness('business-1')
 
     expect(invoke).toHaveBeenCalledWith(CATEGORY_IPC_CHANNELS.getByBusiness, 'business-1')
+    expect(response).toEqual(envelope)
+  })
+
+  it('maps supplier wrappers through the shared IPC channel contract', async () => {
+    const envelope = {
+      success: true,
+      suppliers: [{ id: 'sup-1', name: 'Local Supplier', businessId: 'business-1' }],
+    }
+
+    invoke.mockResolvedValueOnce(envelope)
+
+    const response = await suppliersAPI.getByBusiness('business-1', true)
+
+    expect(invoke).toHaveBeenCalledWith(SUPPLIER_IPC_CHANNELS.getByBusiness, 'business-1', true)
     expect(response).toEqual(envelope)
   })
 
