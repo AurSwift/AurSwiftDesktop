@@ -5,25 +5,25 @@
  */
 
 const ROLE_COLORS: Record<string, string> = {
-  admin: "#5BA4D9",
-  manager: "#4CAF96",
-  cashier: "#7B68EE",
-};
+  admin: '#f3b73b',
+  manager: '#22c55e',
+  cashier: '#a5abb8',
+}
 
-const CASHIER_COLORS = ["#7B68EE", "#E8884A", "#E06B8A", "#4ABFE8"];
+const CASHIER_COLORS = ['#a5abb8', '#f8c24a', '#8b93a3', '#d5a331']
 
 export const getUserColor = (role: string, index: number): string => {
-  if (role === "cashier") {
-    return CASHIER_COLORS[index % CASHIER_COLORS.length];
+  if (role === 'cashier') {
+    return CASHIER_COLORS[index % CASHIER_COLORS.length]
   }
-  return ROLE_COLORS[role] || "#6B7280";
-};
+  return ROLE_COLORS[role] || '#a5abb8'
+}
 
 /**
  * Get initials from a user's first and last name.
  */
 export const getInitials = (firstName: string, lastName: string): string => {
-  const first = firstName?.charAt(0) || "";
-  const last = lastName?.charAt(0) || "";
-  return (first + last).toUpperCase();
-};
+  const first = firstName?.charAt(0) || ''
+  const last = lastName?.charAt(0) || ''
+  return (first + last).toUpperCase()
+}
