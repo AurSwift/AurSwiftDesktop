@@ -1,12 +1,13 @@
-import { memo } from "react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { CATEGORY_MIX_COLORS } from "../constants/command-center-defaults";
-import { PanelShell } from "./panel-shell";
-import type { CategoryMixItem } from "../types/command-center.types";
+import { memo } from 'react'
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+
+import { CATEGORY_MIX_COLORS } from '../constants/command-center-defaults'
+import type { CategoryMixItem } from '../types/command-center.types'
+import { PanelShell } from './panel-shell'
 
 interface CategoryMixPanelProps {
-  data: CategoryMixItem[];
-  isLoading: boolean;
+  data: CategoryMixItem[]
+  isLoading: boolean
 }
 
 function CategoryMixPanelComponent({ data, isLoading }: CategoryMixPanelProps) {
@@ -14,29 +15,44 @@ function CategoryMixPanelComponent({ data, isLoading }: CategoryMixPanelProps) {
     <PanelShell
       title="Categories"
       subtitle="Revenue distribution"
-      className="min-h-[280px] flex flex-col sm:min-h-[320px]"
+      className="flex min-h-[330px] flex-col"
     >
       {isLoading ? (
-        <div className="flex h-[200px] items-center justify-center text-body text-muted-foreground sm:h-[220px]">
+        <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">
           Loading category mix...
         </div>
       ) : data.length === 0 ? (
-        <div className="flex h-[200px] items-center justify-center text-body text-muted-foreground sm:h-[220px]">
-          No category distribution data available.
+        <div className="relative flex h-[220px] items-center justify-center overflow-hidden">
+          <div
+            className="absolute inset-x-0 top-5 h-44 opacity-30"
+            style={{
+              backgroundImage:
+                'linear-gradient(#252a34 1px, transparent 1px), linear-gradient(90deg, #252a34 1px, transparent 1px)',
+              backgroundSize: '42px 42px',
+            }}
+            aria-hidden="true"
+          />
+          <div className="relative max-w-xs text-center">
+            <span className="mx-auto mb-4 block h-1.5 w-12 rounded-full bg-primary/40" />
+            <p className="text-base font-bold text-muted-foreground">Nothing to distribute</p>
+            <p className="mt-3 text-sm text-muted-foreground/70">
+              Revenue categories will show as your store moves.
+            </p>
+          </div>
         </div>
       ) : (
-        <div className="grid gap-2 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_140px] xl:grid-cols-[minmax(0,1fr)_160px]">
-          <div className="h-[200px] sm:h-[220px]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_150px]">
+          <div className="h-[220px]">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Tooltip
                   contentStyle={{
-                    border: "1px solid #e2e8f0",
-                    background: "#ffffff",
-                    borderRadius: 10,
-                    color: "#0f172a",
+                    border: '1px solid #2a2f3a',
+                    background: '#161a22',
+                    borderRadius: 12,
+                    color: '#f6f2ea',
                   }}
-                  formatter={(value: number) => [`${Number(value).toFixed(1)}%`, "Share"]}
+                  formatter={(value: number) => [`${Number(value).toFixed(1)}%`, 'Share']}
                 />
                 <Pie
                   data={data}
@@ -44,7 +60,7 @@ function CategoryMixPanelComponent({ data, isLoading }: CategoryMixPanelProps) {
                   nameKey="label"
                   innerRadius={50}
                   outerRadius={76}
-                  stroke="#ffffff"
+                  stroke="#1b1e26"
                   strokeWidth={2}
                   paddingAngle={2}
                   isAnimationActive={false}
@@ -60,28 +76,29 @@ function CategoryMixPanelComponent({ data, isLoading }: CategoryMixPanelProps) {
             </ResponsiveContainer>
           </div>
 
-          <ul className="h-[200px] min-h-0 space-y-1 overflow-y-auto pr-1 sm:h-[220px] sm:space-y-1.5">
+          <ul className="h-[220px] min-h-0 space-y-2 overflow-y-auto pr-1">
             {data.map((item, index) => (
-              <li key={item.id} className="flex items-center justify-between gap-1.5 text-caption sm:gap-2">
-                <span className="inline-flex min-w-0 items-center gap-1.5 text-foreground sm:gap-2">
+              <li key={item.id} className="flex items-center justify-between gap-2 text-sm">
+                <span className="inline-flex min-w-0 items-center gap-2 text-foreground">
                   <span
                     className="h-3 w-3 rounded-full"
                     style={{
-                      backgroundColor:
-                        CATEGORY_MIX_COLORS[index % CATEGORY_MIX_COLORS.length],
+                      backgroundColor: CATEGORY_MIX_COLORS[index % CATEGORY_MIX_COLORS.length],
                     }}
                     aria-hidden="true"
                   />
                   <span className="truncate">{item.label}</span>
                 </span>
-                <span className="tabular-nums text-muted-foreground">{item.percentage.toFixed(1)}%</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {item.percentage.toFixed(1)}%
+                </span>
               </li>
             ))}
           </ul>
         </div>
       )}
     </PanelShell>
-  );
+  )
 }
 
-export const CategoryMixPanel = memo(CategoryMixPanelComponent);
+export const CategoryMixPanel = memo(CategoryMixPanelComponent)

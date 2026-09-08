@@ -1,71 +1,44 @@
-import { Loader2, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/shared/utils/cn";
-import type {
-  CommandCenterPeriod,
-  PeriodOption,
-} from "../types/command-center.types";
+import { Loader2, RefreshCw } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { cn } from '@/shared/utils/cn'
+
+import type { CommandCenterPeriod, PeriodOption } from '../types/command-center.types'
 
 interface CommandCenterHeaderProps {
-  dateLabel: string;
-  period: CommandCenterPeriod;
-  periodOptions: PeriodOption[];
-  isRefreshing: boolean;
-  isDegraded: boolean;
-  lastUpdatedAt: string | null;
-  onPeriodChange: (period: CommandCenterPeriod) => void;
-  onRefresh: () => Promise<void>;
-}
-
-function formatLastUpdated(timestamp: string | null): string {
-  if (!timestamp) return "Waiting for first sync";
-
-  const parsed = new Date(timestamp);
-  if (!Number.isFinite(parsed.getTime())) {
-    return "Waiting for first sync";
-  }
-
-  return `Updated ${parsed.toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  })}`;
+  period: CommandCenterPeriod
+  periodOptions: PeriodOption[]
+  isRefreshing: boolean
+  onPeriodChange: (period: CommandCenterPeriod) => void
+  onRefresh: () => Promise<void>
 }
 
 export function CommandCenterHeader({
-  dateLabel,
   period,
   periodOptions,
   isRefreshing,
-  isDegraded,
-  lastUpdatedAt,
   onPeriodChange,
   onRefresh,
 }: CommandCenterHeaderProps) {
   return (
-    <header className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+    <header className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
-        <p className="text-body text-muted-foreground">{dateLabel}</p>
-        <p
-          className={cn(
-            "mt-0.5 text-caption",
-            isDegraded ? "text-amber-700" : "text-emerald-700",
-          )}
-        >
-          {isDegraded
-            ? "Some data sources are temporarily unavailable"
-            : "Data feed healthy"}
-          <span className="ml-1.5 sm:ml-2 text-muted-foreground">{formatLastUpdated(lastUpdatedAt)}</span>
+        <h1 className="font-mono text-[2rem] font-bold leading-none text-foreground sm:text-[2.25rem]">
+          Dashboard
+        </h1>
+        <p className="mt-4 text-sm font-medium text-muted-foreground">
+          Back Office <span className="mx-2 text-muted-foreground/45">/</span> Dashboard
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <div
-          className="inline-flex rounded-md bg-muted p-0.5"
+          className="inline-flex rounded-xl border border-border/80 bg-muted p-1"
           role="radiogroup"
           aria-label="Dashboard period selector"
         >
-          {periodOptions.map((option) => {
-            const active = option.id === period;
+          {periodOptions.map(option => {
+            const active = option.id === period
 
             return (
               <button
@@ -75,25 +48,25 @@ export function CommandCenterHeader({
                 aria-checked={active}
                 aria-label={option.description}
                 className={cn(
-                  "rounded-md px-2 py-1 text-caption font-medium transition-colors sm:px-2.5",
+                  'rounded-lg px-5 py-2 text-sm font-bold transition-colors',
                   active
-                    ? "bg-background text-foreground"
-                    : "text-muted-foreground hover:bg-background hover:text-foreground",
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'
                 )}
                 onClick={() => onPeriodChange(option.id)}
               >
                 {option.label}
               </button>
-            );
+            )
           })}
         </div>
 
         <Button
           type="button"
           variant="outline"
-          className="h-8 min-h-8 border-0 bg-muted text-caption text-foreground hover:bg-accent"
+          className="h-11 min-h-11 rounded-xl border border-border/80 bg-muted px-5 text-sm font-bold text-muted-foreground shadow-none hover:bg-accent hover:text-accent-foreground"
           onClick={() => {
-            void onRefresh();
+            void onRefresh()
           }}
           disabled={isRefreshing}
         >
@@ -106,5 +79,5 @@ export function CommandCenterHeader({
         </Button>
       </div>
     </header>
-  );
+  )
 }

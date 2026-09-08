@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo } from 'react'
 import {
   CartesianGrid,
   Line,
@@ -7,75 +7,75 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from "recharts";
-import { PanelShell } from "./panel-shell";
-import type { SalesTrendPoint } from "../types/command-center.types";
+} from 'recharts'
+
+import type { SalesTrendPoint } from '../types/command-center.types'
+import { PanelShell } from './panel-shell'
 
 interface SalesTrendPanelProps {
-  data: SalesTrendPoint[];
-  isLoading: boolean;
+  data: SalesTrendPoint[]
+  isLoading: boolean
 }
 
 function SalesTrendPanelComponent({ data, isLoading }: SalesTrendPanelProps) {
+  const hasSales = data.some(point => point.today > 0 || point.yesterday > 0)
+
   return (
     <PanelShell
-      title="Sales Trend"
-      subtitle="Today vs yesterday"
-      className="min-h-[280px] sm:min-h-[320px]"
+      title="Sales trend"
+      subtitle="Today vs yesterday · Today"
+      className="min-h-[430px]"
       rightSlot={
-        <div className="flex flex-shrink-0 items-center gap-2 text-caption text-muted-foreground sm:gap-3">
-          <span className="inline-flex items-center gap-1.5 sm:gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 sm:h-2.5 sm:w-2.5" />
+        <div className="flex flex-shrink-0 items-center gap-4 text-sm text-muted-foreground">
+          <span className="inline-flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-primary" />
             Today
           </span>
-          <span className="inline-flex items-center gap-1.5 sm:gap-2">
-            <span className="h-2 w-2 rounded-full bg-slate-400 sm:h-2.5 sm:w-2.5" />
+          <span className="inline-flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-slate-500" />
             Yesterday
           </span>
         </div>
       }
     >
       {isLoading ? (
-        <div className="flex h-[200px] items-center justify-center text-body text-muted-foreground sm:h-[220px]">
+        <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">
           Loading trend data...
         </div>
-      ) : data.length === 0 ? (
-        <div className="flex h-[200px] items-center justify-center text-body text-muted-foreground sm:h-[220px]">
-          No trend data available for the selected period.
-        </div>
       ) : (
-        <div className="h-[200px] sm:h-[220px]">
+        <div className="relative h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data}>
-              <CartesianGrid strokeDasharray="4 4" stroke="#e2e8f0" />
+            <LineChart data={data} margin={{ top: 18, right: 10, bottom: 0, left: 0 }}>
+              <CartesianGrid strokeDasharray="2 6" stroke="#2a2f3a" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fill: "#64748b", fontSize: 10 }}
+                tick={{ fill: '#71798a', fontSize: 12 }}
                 tickLine={false}
-                axisLine={{ stroke: "#cbd5e1" }}
+                axisLine={{ stroke: '#252a34' }}
               />
               <YAxis
-                tick={{ fill: "#64748b", fontSize: 10 }}
+                tick={{ fill: '#71798a', fontSize: 12 }}
                 tickLine={false}
-                axisLine={{ stroke: "#cbd5e1" }}
+                axisLine={false}
                 width={44}
-                tickFormatter={(value) =>
+                domain={[0, (dataMax: number) => Math.max(4, Math.ceil(dataMax))]}
+                tickFormatter={value =>
                   Number(value) >= 1000 ? `${Math.round(Number(value) / 1000)}k` : `${value}`
                 }
               />
               <Tooltip
                 contentStyle={{
-                  border: "1px solid #e2e8f0",
-                  background: "#ffffff",
-                  borderRadius: 10,
-                  color: "#0f172a",
+                  border: '1px solid #2a2f3a',
+                  background: '#161a22',
+                  borderRadius: 12,
+                  color: '#f6f2ea',
                 }}
-                formatter={(value: number) => [`GBP${Number(value).toFixed(2)}`, ""]}
+                formatter={(value: number) => [`£${Number(value).toFixed(2)}`, '']}
               />
               <Line
                 type="monotone"
                 dataKey="today"
-                stroke="#34d399"
+                stroke="#f3b73b"
                 strokeWidth={2.5}
                 dot={false}
                 isAnimationActive={false}
@@ -83,7 +83,7 @@ function SalesTrendPanelComponent({ data, isLoading }: SalesTrendPanelProps) {
               <Line
                 type="monotone"
                 dataKey="yesterday"
-                stroke="#94a3b8"
+                stroke="#636b7a"
                 strokeDasharray="6 4"
                 strokeWidth={2}
                 dot={false}
@@ -91,10 +91,21 @@ function SalesTrendPanelComponent({ data, isLoading }: SalesTrendPanelProps) {
               />
             </LineChart>
           </ResponsiveContainer>
+          {!hasSales ? (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="text-center">
+                <span className="mx-auto mb-4 block h-1.5 w-12 rounded-full bg-primary/45" />
+                <p className="text-base font-bold text-muted-foreground">No sales yet today</p>
+                <p className="mt-3 max-w-xs text-sm text-muted-foreground/70">
+                  The trend will draw itself once transactions begin.
+                </p>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
     </PanelShell>
-  );
+  )
 }
 
-export const SalesTrendPanel = memo(SalesTrendPanelComponent);
+export const SalesTrendPanel = memo(SalesTrendPanelComponent)
