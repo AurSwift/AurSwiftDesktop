@@ -31,11 +31,13 @@ describe('RoleManagementView', () => {
   })
 
   it('renders and loads roles on mount', async () => {
-    render(<RoleManagementView onBack={vi.fn()} />)
+    render(<RoleManagementView />)
     await waitFor(() => {
       expect((window as any).rbacAPI.roles.list).toHaveBeenCalledWith('token', 'business-1')
     })
-    expect(screen.getByText('Role Management')).toBeInTheDocument()
+    expect(screen.getByText('Role management')).toBeInTheDocument()
+    expect(screen.getByText(/access control/i)).toBeInTheDocument()
+    expect(screen.getByText(/define who can do what across your store/i)).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.getByText('Role 0')).toBeInTheDocument()
     })
@@ -43,11 +45,11 @@ describe('RoleManagementView', () => {
 
   it('search filters roles', async () => {
     const user = userEvent.setup()
-    render(<RoleManagementView onBack={vi.fn()} />)
+    render(<RoleManagementView />)
     await waitFor(() => {
       expect(screen.getByText('Role 0')).toBeInTheDocument()
     })
-    const searchInput = screen.getByPlaceholderText(/search roles by name or description/i)
+    const searchInput = screen.getByPlaceholderText(/search roles/i)
     await user.type(searchInput, 'Role 0')
     await waitFor(() => {
       expect(screen.getByText('Role 0')).toBeInTheDocument()
@@ -57,23 +59,22 @@ describe('RoleManagementView', () => {
 
   it('New button opens create drawer', async () => {
     const user = userEvent.setup()
-    render(<RoleManagementView onBack={vi.fn()} />)
+    render(<RoleManagementView />)
     await waitFor(() => {
       expect(screen.getByText('Role 0')).toBeInTheDocument()
     })
-    await user.click(screen.getByRole('button', { name: /new/i }))
+    await user.click(screen.getByRole('button', { name: /new role/i }))
     expect(screen.getByPlaceholderText(/inventory_specialist/i)).toBeInTheDocument()
   })
 
-  it('Back button calls onBack', async () => {
-    const user = userEvent.setup()
-    const onBack = vi.fn()
-    render(<RoleManagementView onBack={onBack} />)
+  it('renders table actions in the redesigned toolbar', async () => {
+    render(<RoleManagementView />)
     await waitFor(() => {
       expect(screen.getByText('Role 0')).toBeInTheDocument()
     })
-    await user.click(screen.getByRole('button', { name: /back to dashboard/i }))
-    expect(onBack).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /filters/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /sort/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /compact/i })).toBeInTheDocument()
   })
 
   it('shows pagination when many roles', async () => {
@@ -81,10 +82,10 @@ describe('RoleManagementView', () => {
       success: true,
       data: createMockRoles(15),
     })
-    render(<RoleManagementView onBack={vi.fn()} />)
+    render(<RoleManagementView />)
     await waitFor(() => {
       expect((window as any).rbacAPI.roles.list).toHaveBeenCalled()
     })
-    expect(screen.getByText(/1-/)).toBeInTheDocument()
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
   })
 })

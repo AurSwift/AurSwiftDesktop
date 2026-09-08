@@ -48,7 +48,12 @@ describe('RoleTable', () => {
   })
 
   it('displays correct page of roles with internal pagination', async () => {
-    const roles = createMockRoles(15)
+    const baseTime = new Date('2026-01-15').getTime()
+    const roles = createMockRoles(15).map((role, index) => ({
+      ...role,
+      createdAt: baseTime - index,
+      updatedAt: baseTime - index,
+    }))
     const roleUserCounts = Object.fromEntries(roles.map(r => [r.id, 0]))
     render(<RoleTable {...defaultProps} roles={roles} roleUserCounts={roleUserCounts} />)
     // Default page size 10: first page should show some of the 15 roles; Role 10 should not be on first page

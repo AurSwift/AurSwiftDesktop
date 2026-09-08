@@ -1,6 +1,9 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { format } from 'date-fns'
+import { Edit, Eye, MoreHorizontal, Trash2, Users } from 'lucide-react'
+
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,37 +11,35 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { TableCell, TableRow } from "@/components/ui/table";
-import { MoreHorizontal, Eye, Edit, Trash2, Users } from "lucide-react";
-import { format } from "date-fns";
+} from '@/components/ui/dropdown-menu'
+import { TableCell, TableRow } from '@/components/ui/table'
 
 interface Role {
-  id: string;
-  name: string;
-  displayName: string;
-  description: string | null;
-  permissions: string[];
-  businessId: string;
-  isSystemRole: boolean;
-  isActive: boolean;
-  createdAt: number;
-  updatedAt: number;
+  id: string
+  name: string
+  displayName: string
+  description: string | null
+  permissions: string[]
+  businessId: string
+  isSystemRole: boolean
+  isActive: boolean
+  createdAt: number
+  updatedAt: number
 }
 
 interface RoleTableRowProps {
-  role: Role;
-  userCount: number;
-  selected: boolean;
-  onToggleSelected: (id: string) => void;
-  showPermissions: boolean;
-  showCreated: boolean;
-  showStatus: boolean;
-  onView: (role: Role) => void;
-  onEdit: (role: Role) => void;
-  onDelete: (role: Role) => void;
-  onViewUsers: (role: Role) => void;
-  canEdit: boolean;
+  role: Role
+  userCount: number
+  selected: boolean
+  onToggleSelected: (id: string) => void
+  showPermissions: boolean
+  showCreated: boolean
+  showStatus: boolean
+  onView: (role: Role) => void
+  onEdit: (role: Role) => void
+  onDelete: (role: Role) => void
+  onViewUsers: (role: Role) => void
+  canEdit: boolean
 }
 
 export function RoleTableRow({
@@ -56,8 +57,8 @@ export function RoleTableRow({
   canEdit,
 }: RoleTableRowProps) {
   return (
-    <TableRow className="group hover:bg-muted/50">
-      <TableCell className="w-10">
+    <TableRow className="group h-28 border-border hover:bg-muted/25">
+      <TableCell className="w-16 px-4">
         <Checkbox
           checked={selected}
           onCheckedChange={() => onToggleSelected(role.id)}
@@ -66,21 +67,22 @@ export function RoleTableRow({
       </TableCell>
 
       {/* Role name & description */}
-      <TableCell>
+      <TableCell className="py-5">
         <div className="flex items-center gap-3">
           <div className="flex flex-col">
-            <div className="font-medium text-sm sm:text-base flex items-center gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-foreground sm:text-base">
               {role.displayName}
               {role.isSystemRole && (
-                <Badge variant="secondary" className="text-xs">
-                  System
+                <Badge
+                  variant="secondary"
+                  className="rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-bold uppercase text-muted-foreground hover:bg-muted"
+                >
+                  SYSTEM
                 </Badge>
               )}
             </div>
             {role.description && (
-              <p className="text-xs text-muted-foreground line-clamp-1">
-                {role.description}
-              </p>
+              <p className="mt-2 line-clamp-1 text-sm text-muted-foreground">{role.description}</p>
             )}
           </div>
         </div>
@@ -88,40 +90,45 @@ export function RoleTableRow({
 
       {/* Permissions count */}
       {showPermissions && (
-        <TableCell className="hidden sm:table-cell">
-          <Badge variant="outline">{role.permissions.length}</Badge>
+        <TableCell className="hidden py-5 sm:table-cell">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/40 text-sm font-medium text-muted-foreground">
+            {role.permissions.length}
+          </span>
         </TableCell>
       )}
 
       {/* User count */}
-      <TableCell>
-        <div className="flex items-center gap-1">
-          <Users className="h-3 w-3 text-muted-foreground" />
+      <TableCell className="py-5">
+        <div className="flex items-center gap-1 text-muted-foreground">
           <span className="text-sm">{userCount}</span>
         </div>
       </TableCell>
 
       {/* Created */}
       {showCreated && (
-        <TableCell className="hidden md:table-cell text-xs sm:text-sm text-muted-foreground">
-          {format(new Date(role.createdAt), "dd MMM yyyy")}
+        <TableCell className="hidden py-5 font-mono text-sm text-muted-foreground md:table-cell">
+          {format(new Date(role.createdAt), 'dd MMM yyyy')}
         </TableCell>
       )}
 
       {/* Status */}
       {showStatus && (
-        <TableCell>
+        <TableCell className="py-5">
           <Badge
-            variant={role.isActive ? "default" : "secondary"}
-            className="text-xs"
+            variant="outline"
+            className={
+              role.isActive
+                ? 'rounded-lg border-primary/35 bg-primary/10 px-3 py-1 text-xs font-bold text-primary hover:bg-primary/10'
+                : 'rounded-lg border-border bg-muted/40 px-3 py-1 text-xs font-bold text-muted-foreground'
+            }
           >
-            {role.isActive ? "Active" : "Inactive"}
+            {role.isActive ? 'Active' : 'Inactive'}
           </Badge>
         </TableCell>
       )}
 
       {/* Actions */}
-      <TableCell className="text-right">
+      <TableCell className="py-5 pr-4 text-right">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -161,5 +168,5 @@ export function RoleTableRow({
         </DropdownMenu>
       </TableCell>
     </TableRow>
-  );
+  )
 }
