@@ -1,44 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { format, startOfWeek, endOfWeek } from "date-fns";
-import type { DateRange } from "react-day-picker";
-import {
-  Calendar as CalendarIcon,
-  Loader2,
-  ShieldAlert,
-  Pencil,
-  LogOut,
-} from "lucide-react";
-import type { TimeReportsTabId } from "../components/time-reports-layout";
-import { TimeReportsLayout } from "../components/time-reports-layout";
-import { cn } from "@/shared/utils/cn";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { endOfWeek, format, startOfWeek } from 'date-fns'
+import { Calendar as CalendarIcon, Loader2, LogOut, Pencil, ShieldAlert } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import type { DateRange } from 'react-day-picker'
+import { toast } from 'sonner'
+
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -46,371 +15,431 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-
-import { useAuth } from "@/shared/hooks/use-auth";
-import { getLogger } from "@/shared/utils/logger";
+} from '@/components/ui/select'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { Switch } from '@/components/ui/switch'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Textarea } from '@/components/ui/textarea'
+import { useAuth } from '@/shared/hooks/use-auth'
+import { cn } from '@/shared/utils/cn'
+import { getLogger } from '@/shared/utils/logger'
 import {
   getUserFacingErrorMessage,
   sanitizeUserFacingMessage,
-} from "@/shared/utils/user-facing-errors";
+} from '@/shared/utils/user-facing-errors'
 
-const logger = getLogger("StaffTimeReportsView");
+import type { TimeReportsTabId } from '../components/time-reports-layout'
+import { TimeReportsLayout } from '../components/time-reports-layout'
+
+const logger = getLogger('StaffTimeReportsView')
 
 interface StaffTimeReportsViewProps {
-  onBack: () => void;
-  tab?: "reports" | "compliance" | "payroll" | "live" | string;
+  onBack: () => void
+  tab?: 'reports' | 'compliance' | 'payroll' | 'live' | string
+}
+
+type DateTimeValue = string | number | Date | null
+type BreakType = 'meal' | 'rest' | 'other'
+
+type StaffReportUser = {
+  id: string
+  firstName: string
+  lastName: string
+  role?: string
+  roleName?: string
+  primaryRole?: { name: string; displayName?: string }
+}
+
+type ClockEventSummary = {
+  timestamp?: DateTimeValue
+}
+
+type ShiftSummary = {
+  id: string
+  user_id?: string
+  status?: 'active' | 'ended' | string
+  total_hours?: number | null
+  overtime_hours?: number | null
+  clockInEvent?: ClockEventSummary | null
+  clockOutEvent?: ClockEventSummary | null
 }
 
 type ShiftsReportRow = {
-  shift: any;
-  user: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    role?: string;
-    roleName?: string;
-    primaryRole?: { name: string; displayName?: string };
-  } | null;
+  shift: ShiftSummary
+  user: StaffReportUser | null
   breaksSummary: {
-    totalBreakSeconds: number;
-    paidBreakSeconds: number;
-    unpaidBreakSeconds: number;
-    breakCount: number;
-    hasAnyMealBreak: boolean;
-    hasShortRequiredBreak: boolean;
-    complianceIssue: boolean;
-  };
-};
+    totalBreakSeconds: number
+    paidBreakSeconds: number
+    unpaidBreakSeconds: number
+    breakCount: number
+    hasAnyMealBreak: boolean
+    hasShortRequiredBreak: boolean
+    complianceIssue: boolean
+  }
+}
+
+type ShiftBreak = {
+  id: string
+  type?: BreakType | string | null
+  is_paid?: boolean | number | null
+  is_required?: boolean | number | null
+  is_short?: boolean | number | null
+  notes?: string | null
+  start_time?: DateTimeValue
+  end_time?: DateTimeValue
+  duration_seconds?: number | null
+  status?: 'active' | 'completed' | string
+}
 
 type ShiftDetails = {
-  shift: any;
-  user: any;
-  clockInEvent: any;
-  clockOutEvent: any;
-  breaks: any[];
-};
+  shift: ShiftSummary
+  user: StaffReportUser | null
+  clockInEvent: ClockEventSummary | null
+  clockOutEvent: ClockEventSummary | null
+  breaks: ShiftBreak[]
+}
+
+type StaffOptionSource = {
+  id?: string
+  firstName?: string | null
+  lastName?: string | null
+}
+
+type StaffOption = {
+  id: string
+  label: string
+}
+
+type ComplianceReportRow = {
+  userId: string
+  firstName: string
+  lastName: string
+  totalShifts: number
+  shiftsWithBreaks: number
+  totalBreaks: number
+  averageBreakDuration: number
+}
+
+type PayrollSummaryRow = {
+  userId: string
+  firstName: string
+  lastName: string
+  role?: string
+  totalShifts: number
+  regularHours?: number | null
+  overtimeHours?: number | null
+  totalHours?: number | null
+  totalBreakMinutes?: number | null
+}
+
+type LiveDashboardData = {
+  currentlyWorking: number
+  activeBreaks: number
+  completedShifts: number
+  todayHours?: number | null
+}
+
+function toBreakType(value: unknown): BreakType {
+  return value === 'meal' || value === 'other' ? value : 'rest'
+}
 
 function secondsToHm(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  const mins = Math.floor(seconds / 60)
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return h > 0 ? `${h}h ${m}m` : `${m}m`
 }
 
 function fmtDateTime(value?: string | number | Date | null): string {
-  if (!value) return "—";
+  if (!value) return '—'
   const d =
-    value instanceof Date
-      ? value
-      : typeof value === "number"
-        ? new Date(value)
-        : new Date(value);
-  if (isNaN(d.getTime())) return "—";
-  return d.toLocaleString();
+    value instanceof Date ? value : typeof value === 'number' ? new Date(value) : new Date(value)
+  if (isNaN(d.getTime())) return '—'
+  return d.toLocaleString()
 }
 
 function toDateTimeLocalValue(value?: string | number | Date | null): string {
-  if (!value) return "";
+  if (!value) return ''
   const d =
-    value instanceof Date
-      ? value
-      : typeof value === "number"
-        ? new Date(value)
-        : new Date(value);
-  if (isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
+    value instanceof Date ? value : typeof value === 'number' ? new Date(value) : new Date(value)
+  if (isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours(),
-  )}:${pad(d.getMinutes())}`;
+    d.getHours()
+  )}:${pad(d.getMinutes())}`
 }
 
-export default function StaffTimeReportsView({
-  onBack,
-  tab,
-}: StaffTimeReportsViewProps) {
-  const { user } = useAuth();
+export default function StaffTimeReportsView({ onBack, tab }: StaffTimeReportsViewProps) {
+  const { user } = useAuth()
 
   const defaultRange = useMemo(() => {
-    const now = new Date();
-    const from = startOfWeek(now, { weekStartsOn: 1 });
-    const to = endOfWeek(now, { weekStartsOn: 1 });
-    return { from, to } satisfies DateRange;
-  }, []);
+    const now = new Date()
+    const from = startOfWeek(now, { weekStartsOn: 1 })
+    const to = endOfWeek(now, { weekStartsOn: 1 })
+    return { from, to } satisfies DateRange
+  }, [])
 
   const [activeTab, setActiveTab] = useState<TimeReportsTabId>(
-    (tab as TimeReportsTabId) || "reports",
-  );
-  const [range, setRange] = useState<DateRange>(defaultRange);
+    (tab as TimeReportsTabId) || 'reports'
+  )
+  const [range, setRange] = useState<DateRange>(defaultRange)
 
   // Filters (reports tab)
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "ended">(
-    "all",
-  );
-  const [complianceOnly, setComplianceOnly] = useState(false);
-  const [staffQuery, setStaffQuery] = useState("");
-  const [staffOptions, setStaffOptions] = useState<
-    { id: string; label: string }[]
-  >([]);
-  const [selectedStaffId, setSelectedStaffId] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'ended'>('all')
+  const [complianceOnly, setComplianceOnly] = useState(false)
+  const [staffQuery, setStaffQuery] = useState('')
+  const [staffOptions, setStaffOptions] = useState<{ id: string; label: string }[]>([])
+  const [selectedStaffId, setSelectedStaffId] = useState<string>('all')
 
   // Data
-  const [isLoading, setIsLoading] = useState(false);
-  const [rows, setRows] = useState<ShiftsReportRow[]>([]);
+  const [isLoading, setIsLoading] = useState(false)
+  const [rows, setRows] = useState<ShiftsReportRow[]>([])
 
-  const [complianceRows, setComplianceRows] = useState<any[]>([]);
-  const [payrollRows, setPayrollRows] = useState<any[]>([]);
-  const [liveData, setLiveData] = useState<any | null>(null);
+  const [complianceRows, setComplianceRows] = useState<ComplianceReportRow[]>([])
+  const [payrollRows, setPayrollRows] = useState<PayrollSummaryRow[]>([])
+  const [liveData, setLiveData] = useState<LiveDashboardData | null>(null)
 
   // Details sheet
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [activeShiftId, setActiveShiftId] = useState<string | null>(null);
-  const [details, setDetails] = useState<ShiftDetails | null>(null);
-  const [isDetailsLoading, setIsDetailsLoading] = useState(false);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+  const [activeShiftId, setActiveShiftId] = useState<string | null>(null)
+  const [details, setDetails] = useState<ShiftDetails | null>(null)
+  const [isDetailsLoading, setIsDetailsLoading] = useState(false)
 
   // Dialogs
-  const [forceDialogOpen, setForceDialogOpen] = useState(false);
-  const [forceReason, setForceReason] = useState("");
-  const [forcePin, setForcePin] = useState("");
-  const [isForcing, setIsForcing] = useState(false);
+  const [forceDialogOpen, setForceDialogOpen] = useState(false)
+  const [forceReason, setForceReason] = useState('')
+  const [forcePin, setForcePin] = useState('')
+  const [isForcing, setIsForcing] = useState(false)
 
-  const [editBreakOpen, setEditBreakOpen] = useState(false);
-  const [editingBreak, setEditingBreak] = useState<any | null>(null);
-  const [editReason, setEditReason] = useState("");
-  const [editPin, setEditPin] = useState("");
-  const [editStartTime, setEditStartTime] = useState("");
-  const [editEndTime, setEditEndTime] = useState("");
-  const [editType, setEditType] = useState<"meal" | "rest" | "other">("rest");
-  const [editIsPaid, setEditIsPaid] = useState(false);
-  const [editNotes, setEditNotes] = useState<string>("");
-  const [isSavingBreak, setIsSavingBreak] = useState(false);
+  const [editBreakOpen, setEditBreakOpen] = useState(false)
+  const [editingBreak, setEditingBreak] = useState<ShiftBreak | null>(null)
+  const [editReason, setEditReason] = useState('')
+  const [editPin, setEditPin] = useState('')
+  const [editStartTime, setEditStartTime] = useState('')
+  const [editEndTime, setEditEndTime] = useState('')
+  const [editType, setEditType] = useState<'meal' | 'rest' | 'other'>('rest')
+  const [editIsPaid, setEditIsPaid] = useState(false)
+  const [editNotes, setEditNotes] = useState<string>('')
+  const [isSavingBreak, setIsSavingBreak] = useState(false)
 
-  const businessId = user?.businessId || "";
-  const managerId = user?.id || "";
+  const businessId = user?.businessId || ''
+  const managerId = user?.id || ''
 
   // Keep tab in sync with navigation param
   useEffect(() => {
-    if (tab && tab !== activeTab) setActiveTab(tab as TimeReportsTabId);
+    if (tab && tab !== activeTab) setActiveTab(tab as TimeReportsTabId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
+  }, [tab])
 
   // Load staff options (for selector)
   useEffect(() => {
     const loadStaff = async () => {
-      if (!businessId) return;
+      if (!businessId) return
       try {
-        const token = await window.authStore.get("token");
-        if (!token) return;
-        const resp = await window.authAPI.getUsersByBusiness(token, businessId);
+        const token = await window.authStore.get('token')
+        if (!token) return
+        const resp = await window.authAPI.getUsersByBusiness(token, businessId)
         if (resp?.success && Array.isArray(resp.data)) {
-          const opts = (resp.data as any[])
-            .filter((u) => u && u.id)
-            .map((u) => ({
-              id: u.id as string,
-              label: `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.id,
-            }))
-            .sort((a, b) => a.label.localeCompare(b.label));
-          setStaffOptions(opts);
+          const opts: StaffOption[] = ((resp.data || []) as StaffOptionSource[])
+            .filter((u): u is StaffOptionSource & { id: string } => Boolean(u.id))
+            .map(u => {
+              const label = `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.id
+              return { id: u.id, label }
+            })
+            .sort((a, b) => a.label.localeCompare(b.label))
+          setStaffOptions(opts)
         }
       } catch {
         // non-blocking
       }
-    };
-    loadStaff();
-  }, [businessId]);
+    }
+    loadStaff()
+  }, [businessId])
 
   const startDateISO = useMemo(() => {
-    if (!range.from) return null;
-    const start = new Date(range.from);
-    start.setHours(0, 0, 0, 0);
-    return start.toISOString();
-  }, [range.from]);
+    if (!range.from) return null
+    const start = new Date(range.from)
+    start.setHours(0, 0, 0, 0)
+    return start.toISOString()
+  }, [range.from])
 
   const endDateISO = useMemo(() => {
-    if (!range.to) return null;
-    const end = new Date(range.to);
-    end.setHours(23, 59, 59, 999);
-    return end.toISOString();
-  }, [range.to]);
+    if (!range.to) return null
+    const end = new Date(range.to)
+    end.setHours(23, 59, 59, 999)
+    return end.toISOString()
+  }, [range.to])
 
   const summary = useMemo(() => {
-    const totalShifts = rows.length;
+    const totalShifts = rows.length
     const totalBreakSeconds = rows.reduce(
       (sum, r) => sum + (r.breaksSummary?.totalBreakSeconds || 0),
-      0,
-    );
-    const violations = rows.filter(
-      (r) => r.breaksSummary?.complianceIssue,
-    ).length;
+      0
+    )
+    const violations = rows.filter(r => r.breaksSummary?.complianceIssue).length
     const totalHours = rows.reduce(
-      (sum, r) =>
-        sum +
-        (typeof r.shift?.total_hours === "number" ? r.shift.total_hours : 0),
-      0,
-    );
+      (sum, r) => sum + (typeof r.shift?.total_hours === 'number' ? r.shift.total_hours : 0),
+      0
+    )
     const overtimeHours = rows.reduce(
-      (sum, r) =>
-        sum +
-        (typeof r.shift?.overtime_hours === "number"
-          ? r.shift.overtime_hours
-          : 0),
-      0,
-    );
+      (sum, r) => sum + (typeof r.shift?.overtime_hours === 'number' ? r.shift.overtime_hours : 0),
+      0
+    )
     return {
       totalShifts,
       totalBreakSeconds,
       violations,
       totalHours,
       overtimeHours,
-    };
-  }, [rows]);
+    }
+  }, [rows])
 
   const filteredRows = useMemo(() => {
-    const q = staffQuery.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (selectedStaffId !== "all" && r.user?.id !== selectedStaffId)
-        return false;
+    const q = staffQuery.trim().toLowerCase()
+    return rows.filter(r => {
+      if (selectedStaffId !== 'all' && r.user?.id !== selectedStaffId) return false
       if (q) {
-        const name =
-          `${r.user?.firstName || ""} ${r.user?.lastName || ""}`.toLowerCase();
-        if (!name.includes(q)) return false;
+        const name = `${r.user?.firstName || ''} ${r.user?.lastName || ''}`.toLowerCase()
+        if (!name.includes(q)) return false
       }
-      return true;
-    });
-  }, [rows, staffQuery, selectedStaffId]);
+      return true
+    })
+  }, [rows, staffQuery, selectedStaffId])
 
   const loadReports = async () => {
-    if (!businessId || !startDateISO || !endDateISO) return;
-    setIsLoading(true);
+    if (!businessId || !startDateISO || !endDateISO) return
+    setIsLoading(true)
     try {
       const resp = await window.timeTrackingAPI.getShiftsReport({
         businessId,
         startDate: startDateISO,
         endDate: endDateISO,
         filters: {
-          status: statusFilter === "all" ? undefined : statusFilter,
+          status: statusFilter === 'all' ? undefined : statusFilter,
           complianceOnly,
-          userIds: selectedStaffId === "all" ? undefined : [selectedStaffId],
+          userIds: selectedStaffId === 'all' ? undefined : [selectedStaffId],
         },
-      });
+      })
       if (resp.success) {
-        setRows((resp.data || []) as ShiftsReportRow[]);
+        setRows((resp.data || []) as ShiftsReportRow[])
       } else {
-        toast.error("Failed to load shifts", {
-          description: sanitizeUserFacingMessage(
-            resp.message,
-            "Please try again",
-          ),
-        });
+        toast.error('Failed to load shifts', {
+          description: sanitizeUserFacingMessage(resp.message, 'Please try again'),
+        })
       }
     } catch (error) {
-      logger.error("Failed to load shifts report", error);
-      toast.error("Failed to load shifts", {
-        description: getUserFacingErrorMessage(error, "Please try again"),
-      });
+      logger.error('Failed to load shifts report', error)
+      toast.error('Failed to load shifts', {
+        description: getUserFacingErrorMessage(error, 'Please try again'),
+      })
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   const loadCompliance = async () => {
-    if (!businessId || !startDateISO || !endDateISO) return;
-    setIsLoading(true);
+    if (!businessId || !startDateISO || !endDateISO) return
+    setIsLoading(true)
     try {
       const resp = await window.timeTrackingAPI.getBreakComplianceReport({
         businessId,
         startDate: startDateISO,
         endDate: endDateISO,
-      });
+      })
       if (resp.success) {
-        setComplianceRows(resp.data || []);
+        setComplianceRows((resp.data || []) as ComplianceReportRow[])
       } else {
-        toast.error("Failed to load compliance report", {
-          description: sanitizeUserFacingMessage(
-            resp.message,
-            "Please try again",
-          ),
-        });
+        toast.error('Failed to load compliance report', {
+          description: sanitizeUserFacingMessage(resp.message, 'Please try again'),
+        })
       }
     } catch (error) {
-      logger.error("Failed to load break compliance report", error);
-      toast.error("Failed to load compliance report", {
-        description: getUserFacingErrorMessage(error, "Please try again"),
-      });
+      logger.error('Failed to load break compliance report', error)
+      toast.error('Failed to load compliance report', {
+        description: getUserFacingErrorMessage(error, 'Please try again'),
+      })
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   const loadPayroll = async () => {
-    if (!businessId || !startDateISO || !endDateISO) return;
-    setIsLoading(true);
+    if (!businessId || !startDateISO || !endDateISO) return
+    setIsLoading(true)
     try {
       const resp = await window.timeTrackingAPI.getPayrollSummary({
         businessId,
         startDate: startDateISO,
         endDate: endDateISO,
-      });
+      })
       if (resp.success) {
-        setPayrollRows(resp.data || []);
+        setPayrollRows((resp.data || []) as PayrollSummaryRow[])
       } else {
-        toast.error("Failed to load payroll summary", {
-          description: sanitizeUserFacingMessage(
-            resp.message,
-            "Please try again",
-          ),
-        });
+        toast.error('Failed to load payroll summary', {
+          description: sanitizeUserFacingMessage(resp.message, 'Please try again'),
+        })
       }
     } catch (error) {
-      logger.error("Failed to load payroll summary", error);
-      toast.error("Failed to load payroll summary", {
-        description: getUserFacingErrorMessage(error, "Please try again"),
-      });
+      logger.error('Failed to load payroll summary', error)
+      toast.error('Failed to load payroll summary', {
+        description: getUserFacingErrorMessage(error, 'Please try again'),
+      })
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   const loadLive = async () => {
-    if (!businessId) return;
-    setIsLoading(true);
+    if (!businessId) return
+    setIsLoading(true)
     try {
-      const resp =
-        await window.timeTrackingAPI.getRealTimeDashboard(businessId);
+      const resp = await window.timeTrackingAPI.getRealTimeDashboard(businessId)
       if (resp.success) {
-        setLiveData(resp.data);
+        setLiveData(resp.data as LiveDashboardData)
       } else {
-        toast.error("Failed to load live dashboard", {
-          description: sanitizeUserFacingMessage(
-            resp.message,
-            "Please try again",
-          ),
-        });
+        toast.error('Failed to load live dashboard', {
+          description: sanitizeUserFacingMessage(resp.message, 'Please try again'),
+        })
       }
     } catch (error) {
-      logger.error("Failed to load real-time dashboard", error);
-      toast.error("Failed to load live dashboard", {
-        description: getUserFacingErrorMessage(error, "Please try again"),
-      });
+      logger.error('Failed to load real-time dashboard', error)
+      toast.error('Failed to load live dashboard', {
+        description: getUserFacingErrorMessage(error, 'Please try again'),
+      })
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   useEffect(() => {
-    if (!businessId) return;
-    if (activeTab === "reports") void loadReports();
-    if (activeTab === "compliance") void loadCompliance();
-    if (activeTab === "payroll") void loadPayroll();
-    if (activeTab === "live") void loadLive();
+    if (!businessId) return
+    if (activeTab === 'reports') void loadReports()
+    if (activeTab === 'compliance') void loadCompliance()
+    if (activeTab === 'payroll') void loadPayroll()
+    if (activeTab === 'live') void loadLive()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     activeTab,
@@ -420,169 +449,165 @@ export default function StaffTimeReportsView({
     statusFilter,
     complianceOnly,
     selectedStaffId,
-  ]);
+  ])
 
   const openShiftDetails = async (shiftId: string) => {
-    setIsDetailsOpen(true);
-    setActiveShiftId(shiftId);
-    setIsDetailsLoading(true);
-    setDetails(null);
+    setIsDetailsOpen(true)
+    setActiveShiftId(shiftId)
+    setIsDetailsLoading(true)
+    setDetails(null)
     try {
-      const resp = await window.timeTrackingAPI.getShiftDetails(shiftId);
+      const resp = await window.timeTrackingAPI.getShiftDetails(shiftId)
       if (resp.success && resp.data) {
-        setDetails(resp.data as ShiftDetails);
+        setDetails(resp.data as ShiftDetails)
       } else {
-        toast.error("Failed to load shift details", {
-          description: sanitizeUserFacingMessage(
-            resp.message,
-            "Please try again",
-          ),
-        });
+        toast.error('Failed to load shift details', {
+          description: sanitizeUserFacingMessage(resp.message, 'Please try again'),
+        })
       }
     } catch (error) {
-      logger.error("Failed to load shift details", error);
-      toast.error("Failed to load shift details", {
-        description: getUserFacingErrorMessage(error, "Please try again"),
-      });
+      logger.error('Failed to load shift details', error)
+      toast.error('Failed to load shift details', {
+        description: getUserFacingErrorMessage(error, 'Please try again'),
+      })
     } finally {
-      setIsDetailsLoading(false);
+      setIsDetailsLoading(false)
     }
-  };
+  }
 
   const verifyOptionalPin = async (pin: string): Promise<boolean> => {
-    const trimmed = pin.trim();
-    if (!trimmed) return true; // optional
+    const trimmed = pin.trim()
+    if (!trimmed) return true // optional
     try {
-      const resp = await window.authAPI.verifyPin(managerId, trimmed);
-      if (resp?.success) return true;
-      toast.error("PIN verification failed", {
-        description: sanitizeUserFacingMessage(resp?.message, "Invalid PIN"),
-      });
-      return false;
+      const resp = await window.authAPI.verifyPin(managerId, trimmed)
+      if (resp?.success) return true
+      toast.error('PIN verification failed', {
+        description: sanitizeUserFacingMessage(resp?.message, 'Invalid PIN'),
+      })
+      return false
     } catch (error) {
-      logger.error("PIN verification failed", error);
-      toast.error("PIN verification failed", {
-        description: getUserFacingErrorMessage(error, "Invalid PIN"),
-      });
-      return false;
+      logger.error('PIN verification failed', error)
+      toast.error('PIN verification failed', {
+        description: getUserFacingErrorMessage(error, 'Invalid PIN'),
+      })
+      return false
     }
-  };
+  }
 
   const doForceClockOut = async () => {
-    if (!details?.shift || !details.user) return;
+    if (!details?.shift || !details.user) return
     if (!forceReason.trim()) {
-      toast.error("Reason is required");
-      return;
+      toast.error('Reason is required')
+      return
     }
-    const ok = await verifyOptionalPin(forcePin);
-    if (!ok) return;
+    const ok = await verifyOptionalPin(forcePin)
+    if (!ok) return
 
-    setIsForcing(true);
+    setIsForcing(true)
     try {
       const resp = await window.timeTrackingAPI.forceClockOut({
         userId: details.shift.user_id,
         managerId,
         reason: forceReason.trim(),
-      });
+      })
       if (resp.success) {
-        toast.success("Forced clock-out completed");
-        setForceDialogOpen(false);
-        setForceReason("");
-        setForcePin("");
-        if (activeShiftId) await openShiftDetails(activeShiftId);
-        await loadReports();
+        toast.success('Forced clock-out completed')
+        setForceDialogOpen(false)
+        setForceReason('')
+        setForcePin('')
+        if (activeShiftId) await openShiftDetails(activeShiftId)
+        await loadReports()
       } else {
-        toast.error("Failed to force clock-out", {
-          description: sanitizeUserFacingMessage(
-            resp.message,
-            "Please try again",
-          ),
-        });
+        toast.error('Failed to force clock-out', {
+          description: sanitizeUserFacingMessage(resp.message, 'Please try again'),
+        })
       }
     } catch (error) {
-      logger.error("Failed to force clock-out", error);
-      toast.error("Failed to force clock-out", {
-        description: getUserFacingErrorMessage(error, "Please try again"),
-      });
+      logger.error('Failed to force clock-out', error)
+      toast.error('Failed to force clock-out', {
+        description: getUserFacingErrorMessage(error, 'Please try again'),
+      })
     } finally {
-      setIsForcing(false);
+      setIsForcing(false)
     }
-  };
+  }
 
-  const openEditBreak = (b: any) => {
-    setEditingBreak(b);
-    setEditType((b.type || "rest") as any);
-    setEditIsPaid(Boolean(b.is_paid));
-    setEditNotes(String(b.notes || ""));
-    setEditStartTime(toDateTimeLocalValue(b.start_time));
-    setEditEndTime(toDateTimeLocalValue(b.end_time));
-    setEditReason("");
-    setEditPin("");
-    setEditBreakOpen(true);
-  };
+  const openEditBreak = (b: ShiftBreak) => {
+    setEditingBreak(b)
+    setEditType(toBreakType(b.type))
+    setEditIsPaid(Boolean(b.is_paid))
+    setEditNotes(String(b.notes || ''))
+    setEditStartTime(toDateTimeLocalValue(b.start_time))
+    setEditEndTime(toDateTimeLocalValue(b.end_time))
+    setEditReason('')
+    setEditPin('')
+    setEditBreakOpen(true)
+  }
 
   const saveBreak = async () => {
-    if (!editingBreak) return;
+    if (!editingBreak) return
     if (!editReason.trim()) {
-      toast.error("Reason is required");
-      return;
+      toast.error('Reason is required')
+      return
     }
-    const ok = await verifyOptionalPin(editPin);
-    if (!ok) return;
+    const ok = await verifyOptionalPin(editPin)
+    if (!ok) return
 
-    setIsSavingBreak(true);
+    setIsSavingBreak(true)
     try {
-      const patch: any = {
+      const patch: {
+        type: BreakType
+        isPaid: boolean
+        notes: string
+        startTime?: string
+        endTime?: string
+      } = {
         type: editType,
         isPaid: editIsPaid,
         notes: editNotes,
-      };
-      if (editStartTime)
-        patch.startTime = new Date(editStartTime).toISOString();
-      if (editEndTime) patch.endTime = new Date(editEndTime).toISOString();
+      }
+      if (editStartTime) patch.startTime = new Date(editStartTime).toISOString()
+      if (editEndTime) patch.endTime = new Date(editEndTime).toISOString()
 
       const resp = await window.timeTrackingAPI.updateBreak({
         breakId: editingBreak.id,
         managerId,
         reason: editReason.trim(),
         patch,
-      });
+      })
 
       if (resp.success) {
-        toast.success("Break updated");
-        setEditBreakOpen(false);
-        setEditingBreak(null);
-        if (activeShiftId) await openShiftDetails(activeShiftId);
-        await loadReports();
+        toast.success('Break updated')
+        setEditBreakOpen(false)
+        setEditingBreak(null)
+        if (activeShiftId) await openShiftDetails(activeShiftId)
+        await loadReports()
       } else {
-        toast.error("Failed to update break", {
-          description: sanitizeUserFacingMessage(
-            resp.message,
-            "Please try again",
-          ),
-        });
+        toast.error('Failed to update break', {
+          description: sanitizeUserFacingMessage(resp.message, 'Please try again'),
+        })
       }
     } catch (error) {
-      logger.error("Failed to update break", error);
-      toast.error("Failed to update break", {
-        description: getUserFacingErrorMessage(error, "Please try again"),
-      });
+      logger.error('Failed to update break', error)
+      toast.error('Failed to update break', {
+        description: getUserFacingErrorMessage(error, 'Please try again'),
+      })
     } finally {
-      setIsSavingBreak(false);
+      setIsSavingBreak(false)
     }
-  };
+  }
 
-  const endActiveBreakNow = async (b: any) => {
-    setEditingBreak(b);
-    setEditType((b.type || "rest") as any);
-    setEditIsPaid(Boolean(b.is_paid));
-    setEditNotes(String(b.notes || ""));
-    setEditStartTime(toDateTimeLocalValue(b.start_time));
-    setEditEndTime(toDateTimeLocalValue(new Date()));
-    setEditReason("");
-    setEditPin("");
-    setEditBreakOpen(true);
-  };
+  const endActiveBreakNow = async (b: ShiftBreak) => {
+    setEditingBreak(b)
+    setEditType(toBreakType(b.type))
+    setEditIsPaid(Boolean(b.is_paid))
+    setEditNotes(String(b.notes || ''))
+    setEditStartTime(toDateTimeLocalValue(b.start_time))
+    setEditEndTime(toDateTimeLocalValue(new Date()))
+    setEditReason('')
+    setEditPin('')
+    setEditBreakOpen(true)
+  }
 
   const toolbar = (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
@@ -592,8 +617,7 @@ export default function StaffTimeReportsView({
             <CalendarIcon className="mr-2 h-4 w-4" />
             {range.from && range.to ? (
               <span>
-                {format(range.from, "MMM d, yyyy")} –{" "}
-                {format(range.to, "MMM d, yyyy")}
+                {format(range.from, 'MMM d, yyyy')} – {format(range.to, 'MMM d, yyyy')}
               </span>
             ) : (
               <span>Select date range</span>
@@ -604,13 +628,13 @@ export default function StaffTimeReportsView({
           <Calendar
             mode="range"
             selected={range}
-            onSelect={(next) => next && setRange(next)}
+            onSelect={next => next && setRange(next)}
             initialFocus
           />
         </PopoverContent>
       </Popover>
     </div>
-  );
+  )
 
   return (
     <TimeReportsLayout
@@ -620,24 +644,18 @@ export default function StaffTimeReportsView({
       toolbar={toolbar}
     >
       <div className="max-w-7xl mx-auto space-y-4">
-        {activeTab === "reports" && (
+        {activeTab === 'reports' && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm text-muted-foreground">
-                    Total shifts
-                  </CardTitle>
+                  <CardTitle className="text-sm text-muted-foreground">Total shifts</CardTitle>
                 </CardHeader>
-                <CardContent className="text-2xl font-bold">
-                  {summary.totalShifts}
-                </CardContent>
+                <CardContent className="text-2xl font-bold">{summary.totalShifts}</CardContent>
               </Card>
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm text-muted-foreground">
-                    Total hours
-                  </CardTitle>
+                  <CardTitle className="text-sm text-muted-foreground">Total hours</CardTitle>
                 </CardHeader>
                 <CardContent className="text-2xl font-bold">
                   {summary.totalHours.toFixed(1)}
@@ -645,9 +663,7 @@ export default function StaffTimeReportsView({
               </Card>
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm text-muted-foreground">
-                    Overtime hours
-                  </CardTitle>
+                  <CardTitle className="text-sm text-muted-foreground">Overtime hours</CardTitle>
                 </CardHeader>
                 <CardContent className="text-2xl font-bold">
                   {summary.overtimeHours.toFixed(1)}
@@ -655,40 +671,31 @@ export default function StaffTimeReportsView({
               </Card>
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm text-muted-foreground">
-                    Compliance flags
-                  </CardTitle>
+                  <CardTitle className="text-sm text-muted-foreground">Compliance flags</CardTitle>
                 </CardHeader>
-                <CardContent className="text-2xl font-bold">
-                  {summary.violations}
-                </CardContent>
+                <CardContent className="text-2xl font-bold">{summary.violations}</CardContent>
               </Card>
             </div>
 
-            <Card className="bg-white border-slate-200 shadow-sm">
+            <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base sm:text-lg">Filters</CardTitle>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-foreground">
-                    Staff
-                  </Label>
-                  <Select
-                    value={selectedStaffId}
-                    onValueChange={(v) => setSelectedStaffId(v)}
-                  >
+                  <Label className="text-sm font-medium text-foreground">Staff</Label>
+                  <Select value={selectedStaffId} onValueChange={v => setSelectedStaffId(v)}>
                     <SelectTrigger
                       className={cn(
-                        "h-9 sm:h-10 bg-transparent border-0 border-b-2 rounded-none shadow-none px-0 focus-visible:ring-0",
-                        "border-input focus-visible:border-primary data-placeholder:text-muted-foreground",
+                        'h-9 sm:h-10 bg-transparent border-0 border-b-2 rounded-none shadow-none px-0 focus-visible:ring-0',
+                        'border-input focus-visible:border-primary data-placeholder:text-muted-foreground'
                       )}
                     >
                       <SelectValue placeholder="All staff" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All staff</SelectItem>
-                      {staffOptions.map((o) => (
+                      {staffOptions.map(o => (
                         <SelectItem key={o.id} value={o.id}>
                           {o.label}
                         </SelectItem>
@@ -698,34 +705,28 @@ export default function StaffTimeReportsView({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-foreground">
-                    Search
-                  </Label>
+                  <Label className="text-sm font-medium text-foreground">Search</Label>
                   <Input
                     value={staffQuery}
-                    onChange={(e) => setStaffQuery(e.target.value)}
+                    onChange={e => setStaffQuery(e.target.value)}
                     placeholder="Search staff name…"
                     className={cn(
-                      "h-9 sm:h-10 bg-transparent border-0 border-b-2 rounded-none shadow-none px-0 focus-visible:ring-0",
-                      "border-input focus-visible:border-primary placeholder:text-muted-foreground",
+                      'h-9 sm:h-10 bg-transparent border-0 border-b-2 rounded-none shadow-none px-0 focus-visible:ring-0',
+                      'border-input focus-visible:border-primary placeholder:text-muted-foreground'
                     )}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-foreground">
-                    Status
-                  </Label>
+                  <Label className="text-sm font-medium text-foreground">Status</Label>
                   <Select
                     value={statusFilter}
-                    onValueChange={(v) =>
-                      setStatusFilter(v as typeof statusFilter)
-                    }
+                    onValueChange={v => setStatusFilter(v as typeof statusFilter)}
                   >
                     <SelectTrigger
                       className={cn(
-                        "h-9 sm:h-10 bg-transparent border-0 border-b-2 rounded-none shadow-none px-0 focus-visible:ring-0",
-                        "border-input focus-visible:border-primary data-placeholder:text-muted-foreground",
+                        'h-9 sm:h-10 bg-transparent border-0 border-b-2 rounded-none shadow-none px-0 focus-visible:ring-0',
+                        'border-input focus-visible:border-primary data-placeholder:text-muted-foreground'
                       )}
                     >
                       <SelectValue placeholder="All" />
@@ -746,15 +747,13 @@ export default function StaffTimeReportsView({
                       onCheckedChange={setComplianceOnly}
                       aria-label="Show only compliance issues"
                     />
-                    <span className="text-sm text-muted-foreground">
-                      Show flagged shifts
-                    </span>
+                    <span className="text-sm text-muted-foreground">Show flagged shifts</span>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-white border-slate-200 shadow-sm">
+            <Card>
               <CardHeader className="pb-3 flex-row items-center justify-between">
                 <CardTitle className="text-base sm:text-lg">Shifts</CardTitle>
                 <Button
@@ -763,11 +762,7 @@ export default function StaffTimeReportsView({
                   onClick={() => void loadReports()}
                   disabled={isLoading}
                 >
-                  {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    "Refresh"
-                  )}
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Refresh'}
                 </Button>
               </CardHeader>
               <CardContent>
@@ -794,37 +789,31 @@ export default function StaffTimeReportsView({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredRows.map((r) => (
+                      {filteredRows.map(r => (
                         <TableRow key={r.shift.id}>
                           <TableCell className="min-w-[220px]">
                             <div className="font-medium">
-                              {r.user
-                                ? `${r.user.firstName} ${r.user.lastName}`
-                                : "Unknown"}
+                              {r.user ? `${r.user.firstName} ${r.user.lastName}` : 'Unknown'}
                             </div>
                             <div className="text-xs text-muted-foreground">
                               {r.user?.primaryRole?.displayName ||
                                 r.user?.roleName ||
                                 r.user?.role ||
-                                "—"}
+                                '—'}
                             </div>
                           </TableCell>
-                          <TableCell>
-                            {fmtDateTime(r.shift?.clockInEvent?.timestamp)}
-                          </TableCell>
+                          <TableCell>{fmtDateTime(r.shift?.clockInEvent?.timestamp)}</TableCell>
                           <TableCell>
                             {r.shift?.clockOutEvent?.timestamp ? (
-                              <span>
-                                {fmtDateTime(r.shift.clockOutEvent.timestamp)}
-                              </span>
+                              <span>{fmtDateTime(r.shift.clockOutEvent.timestamp)}</span>
                             ) : (
                               <Badge variant="secondary">Active</Badge>
                             )}
                           </TableCell>
                           <TableCell>
-                            {typeof r.shift?.total_hours === "number"
+                            {typeof r.shift?.total_hours === 'number'
                               ? r.shift.total_hours.toFixed(2)
-                              : "—"}
+                              : '—'}
                           </TableCell>
                           <TableCell>
                             <div className="text-sm">
@@ -846,10 +835,10 @@ export default function StaffTimeReportsView({
                             {r.breaksSummary.complianceIssue && (
                               <div className="text-xs text-muted-foreground mt-1">
                                 {!r.breaksSummary.hasAnyMealBreak
-                                  ? "Possible missing meal break"
+                                  ? 'Possible missing meal break'
                                   : r.breaksSummary.hasShortRequiredBreak
-                                    ? "Short required break"
-                                    : "Review"}
+                                    ? 'Short required break'
+                                    : 'Review'}
                               </div>
                             )}
                           </TableCell>
@@ -872,24 +861,18 @@ export default function StaffTimeReportsView({
           </div>
         )}
 
-        {activeTab === "compliance" && (
+        {activeTab === 'compliance' && (
           <div className="space-y-4">
-            <Card className="bg-white border-slate-200 shadow-sm">
+            <Card>
               <CardHeader className="pb-3 flex-row items-center justify-between">
-                <CardTitle className="text-base sm:text-lg">
-                  Break compliance report
-                </CardTitle>
+                <CardTitle className="text-base sm:text-lg">Break compliance report</CardTitle>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => void loadCompliance()}
                   disabled={isLoading}
                 >
-                  {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    "Refresh"
-                  )}
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Refresh'}
                 </Button>
               </CardHeader>
               <CardContent>
@@ -914,7 +897,7 @@ export default function StaffTimeReportsView({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {complianceRows.map((r: any) => (
+                      {complianceRows.map(r => (
                         <TableRow key={r.userId}>
                           <TableCell className="font-medium">
                             {r.firstName} {r.lastName}
@@ -933,24 +916,18 @@ export default function StaffTimeReportsView({
           </div>
         )}
 
-        {activeTab === "payroll" && (
+        {activeTab === 'payroll' && (
           <div className="space-y-4">
-            <Card className="bg-white border-slate-200 shadow-sm">
+            <Card>
               <CardHeader className="pb-3 flex-row items-center justify-between">
-                <CardTitle className="text-base sm:text-lg">
-                  Payroll summary (hours)
-                </CardTitle>
+                <CardTitle className="text-base sm:text-lg">Payroll summary (hours)</CardTitle>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => void loadPayroll()}
                   disabled={isLoading}
                 >
-                  {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    "Refresh"
-                  )}
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Refresh'}
                 </Button>
               </CardHeader>
               <CardContent>
@@ -977,25 +954,17 @@ export default function StaffTimeReportsView({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {payrollRows.map((r: any) => (
+                      {payrollRows.map(r => (
                         <TableRow key={r.userId}>
                           <TableCell className="font-medium">
                             {r.firstName} {r.lastName}
                           </TableCell>
                           <TableCell>{r.role}</TableCell>
                           <TableCell>{r.totalShifts}</TableCell>
-                          <TableCell>
-                            {Number(r.regularHours || 0).toFixed(2)}
-                          </TableCell>
-                          <TableCell>
-                            {Number(r.overtimeHours || 0).toFixed(2)}
-                          </TableCell>
-                          <TableCell>
-                            {Number(r.totalHours || 0).toFixed(2)}
-                          </TableCell>
-                          <TableCell>
-                            {Math.round(Number(r.totalBreakMinutes || 0))}
-                          </TableCell>
+                          <TableCell>{Number(r.regularHours || 0).toFixed(2)}</TableCell>
+                          <TableCell>{Number(r.overtimeHours || 0).toFixed(2)}</TableCell>
+                          <TableCell>{Number(r.totalHours || 0).toFixed(2)}</TableCell>
+                          <TableCell>{Math.round(Number(r.totalBreakMinutes || 0))}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -1006,24 +975,18 @@ export default function StaffTimeReportsView({
           </div>
         )}
 
-        {activeTab === "live" && (
+        {activeTab === 'live' && (
           <div className="space-y-4">
-            <Card className="bg-white border-slate-200 shadow-sm">
+            <Card>
               <CardHeader className="pb-3 flex-row items-center justify-between">
-                <CardTitle className="text-base sm:text-lg">
-                  Live operations
-                </CardTitle>
+                <CardTitle className="text-base sm:text-lg">Live operations</CardTitle>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => void loadLive()}
                   disabled={isLoading}
                 >
-                  {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    "Refresh"
-                  )}
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Refresh'}
                 </Button>
               </CardHeader>
               <CardContent>
@@ -1089,11 +1052,11 @@ export default function StaffTimeReportsView({
       {/* Shift Details Sheet */}
       <Sheet
         open={isDetailsOpen}
-        onOpenChange={(open) => {
-          setIsDetailsOpen(open);
+        onOpenChange={open => {
+          setIsDetailsOpen(open)
           if (!open) {
-            setActiveShiftId(null);
-            setDetails(null);
+            setActiveShiftId(null)
+            setDetails(null)
           }
         }}
       >
@@ -1116,30 +1079,26 @@ export default function StaffTimeReportsView({
             <div className="p-4 space-y-4">
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm text-muted-foreground">
-                    Staff
-                  </CardTitle>
+                  <CardTitle className="text-sm text-muted-foreground">Staff</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-1">
                   <div className="font-semibold">
                     {details.user
                       ? `${details.user.firstName} ${details.user.lastName}`
-                      : "Unknown"}
+                      : 'Unknown'}
                   </div>
                   <div className="text-sm text-muted-foreground">
                     {details.user?.primaryRole?.displayName ||
                       details.user?.roleName ||
                       details.user?.role ||
-                      "—"}
+                      '—'}
                   </div>
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm text-muted-foreground">
-                    Shift
-                  </CardTitle>
+                  <CardTitle className="text-sm text-muted-foreground">Shift</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   <div className="flex items-center justify-between">
@@ -1151,13 +1110,13 @@ export default function StaffTimeReportsView({
                     <span>
                       {details.clockOutEvent?.timestamp
                         ? fmtDateTime(details.clockOutEvent.timestamp)
-                        : "—"}
+                        : '—'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Status</span>
                     <span>
-                      {details.shift?.status === "active" ? (
+                      {details.shift?.status === 'active' ? (
                         <Badge variant="secondary">Active</Badge>
                       ) : (
                         <Badge variant="outline">Ended</Badge>
@@ -1167,12 +1126,10 @@ export default function StaffTimeReportsView({
                 </CardContent>
               </Card>
 
-              {details.shift?.status === "active" && (
+              {details.shift?.status === 'active' && (
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm text-muted-foreground">
-                      Manager actions
-                    </CardTitle>
+                    <CardTitle className="text-sm text-muted-foreground">Manager actions</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     <Button
@@ -1189,9 +1146,7 @@ export default function StaffTimeReportsView({
 
               <Card>
                 <CardHeader className="pb-2 flex-row items-center justify-between">
-                  <CardTitle className="text-sm text-muted-foreground">
-                    Breaks
-                  </CardTitle>
+                  <CardTitle className="text-sm text-muted-foreground">Breaks</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {details.breaks?.length ? (
@@ -1207,18 +1162,14 @@ export default function StaffTimeReportsView({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {details.breaks.map((b: any) => (
+                        {details.breaks.map(b => (
                           <TableRow key={b.id}>
                             <TableCell className="font-medium">
                               {b.type}
                               {b.is_paid ? (
-                                <span className="ml-2 text-xs text-muted-foreground">
-                                  (paid)
-                                </span>
+                                <span className="ml-2 text-xs text-muted-foreground">(paid)</span>
                               ) : (
-                                <span className="ml-2 text-xs text-muted-foreground">
-                                  (unpaid)
-                                </span>
+                                <span className="ml-2 text-xs text-muted-foreground">(unpaid)</span>
                               )}
                               {b.is_required && (
                                 <span className="ml-2">
@@ -1229,10 +1180,7 @@ export default function StaffTimeReportsView({
                               )}
                               {b.is_short && (
                                 <span className="ml-2">
-                                  <Badge
-                                    variant="destructive"
-                                    className="text-xs"
-                                  >
+                                  <Badge variant="destructive" className="text-xs">
                                     Short
                                   </Badge>
                                 </span>
@@ -1241,12 +1189,12 @@ export default function StaffTimeReportsView({
                             <TableCell>{fmtDateTime(b.start_time)}</TableCell>
                             <TableCell>{fmtDateTime(b.end_time)}</TableCell>
                             <TableCell>
-                              {typeof b.duration_seconds === "number"
+                              {typeof b.duration_seconds === 'number'
                                 ? secondsToHm(b.duration_seconds)
-                                : "—"}
+                                : '—'}
                             </TableCell>
                             <TableCell>
-                              {b.status === "active" ? (
+                              {b.status === 'active' ? (
                                 <Badge variant="secondary">Active</Badge>
                               ) : (
                                 <Badge variant="outline">Completed</Badge>
@@ -1254,7 +1202,7 @@ export default function StaffTimeReportsView({
                             </TableCell>
                             <TableCell className="text-right">
                               <div className="flex items-center justify-end gap-2">
-                                {b.status === "active" && (
+                                {b.status === 'active' && (
                                   <Button
                                     size="sm"
                                     variant="outline"
@@ -1295,8 +1243,8 @@ export default function StaffTimeReportsView({
           <DialogHeader>
             <DialogTitle>Force clock-out</DialogTitle>
             <DialogDescription>
-              This will immediately clock the staff member out. A reason is
-              required and will be stored in the audit log.
+              This will immediately clock the staff member out. A reason is required and will be
+              stored in the audit log.
             </DialogDescription>
           </DialogHeader>
 
@@ -1305,7 +1253,7 @@ export default function StaffTimeReportsView({
               <Label>Reason (required)</Label>
               <Textarea
                 value={forceReason}
-                onChange={(e) => setForceReason(e.target.value)}
+                onChange={e => setForceReason(e.target.value)}
                 placeholder="e.g. Staff left without clocking out…"
               />
             </div>
@@ -1313,7 +1261,7 @@ export default function StaffTimeReportsView({
               <Label>Manager PIN (optional)</Label>
               <Input
                 value={forcePin}
-                onChange={(e) => setForcePin(e.target.value)}
+                onChange={e => setForcePin(e.target.value)}
                 placeholder="Enter PIN to confirm"
                 type="password"
               />
@@ -1339,7 +1287,7 @@ export default function StaffTimeReportsView({
                   Working…
                 </>
               ) : (
-                "Force clock-out"
+                'Force clock-out'
               )}
             </Button>
           </DialogFooter>
@@ -1352,18 +1300,14 @@ export default function StaffTimeReportsView({
           <DialogHeader>
             <DialogTitle>Edit break</DialogTitle>
             <DialogDescription>
-              Adjust break details. A reason is required and will be stored in
-              the audit log.
+              Adjust break details. A reason is required and will be stored in the audit log.
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>Type</Label>
-              <Select
-                value={editType}
-                onValueChange={(v) => setEditType(v as any)}
-              >
+              <Select value={editType} onValueChange={v => setEditType(toBreakType(v))}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -1380,7 +1324,7 @@ export default function StaffTimeReportsView({
               <div className="flex items-center gap-2 pt-1">
                 <Switch checked={editIsPaid} onCheckedChange={setEditIsPaid} />
                 <span className="text-sm text-muted-foreground">
-                  {editIsPaid ? "Paid" : "Unpaid"}
+                  {editIsPaid ? 'Paid' : 'Unpaid'}
                 </span>
               </div>
             </div>
@@ -1390,7 +1334,7 @@ export default function StaffTimeReportsView({
               <Input
                 type="datetime-local"
                 value={editStartTime}
-                onChange={(e) => setEditStartTime(e.target.value)}
+                onChange={e => setEditStartTime(e.target.value)}
               />
             </div>
             <div className="space-y-2">
@@ -1398,7 +1342,7 @@ export default function StaffTimeReportsView({
               <Input
                 type="datetime-local"
                 value={editEndTime}
-                onChange={(e) => setEditEndTime(e.target.value)}
+                onChange={e => setEditEndTime(e.target.value)}
               />
             </div>
 
@@ -1406,7 +1350,7 @@ export default function StaffTimeReportsView({
               <Label>Notes</Label>
               <Input
                 value={editNotes}
-                onChange={(e) => setEditNotes(e.target.value)}
+                onChange={e => setEditNotes(e.target.value)}
                 placeholder="Optional notes"
               />
             </div>
@@ -1415,7 +1359,7 @@ export default function StaffTimeReportsView({
               <Label>Reason (required)</Label>
               <Textarea
                 value={editReason}
-                onChange={(e) => setEditReason(e.target.value)}
+                onChange={e => setEditReason(e.target.value)}
                 placeholder="Explain why this edit is needed…"
               />
             </div>
@@ -1424,7 +1368,7 @@ export default function StaffTimeReportsView({
               <Label>Manager PIN (optional)</Label>
               <Input
                 value={editPin}
-                onChange={(e) => setEditPin(e.target.value)}
+                onChange={e => setEditPin(e.target.value)}
                 placeholder="Enter PIN to confirm"
                 type="password"
               />
@@ -1446,12 +1390,12 @@ export default function StaffTimeReportsView({
                   Saving…
                 </>
               ) : (
-                "Save changes"
+                'Save changes'
               )}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </TimeReportsLayout>
-  );
+  )
 }
