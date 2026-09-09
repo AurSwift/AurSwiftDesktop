@@ -116,12 +116,12 @@ function SidebarActionButton({
       title={isDisabled ? item.disabledReason : undefined}
       className={cn(
         'group flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-[0.9rem] font-semibold leading-none transition-colors',
-        'text-sidebar-foreground hover:bg-muted/50 hover:text-foreground',
+        'text-sidebar-foreground',
+        !item.isActive && !isDisabled && 'hover:bg-muted/50 hover:text-foreground',
         compact && 'h-8 gap-2 rounded-lg px-2.5 text-[0.8rem]',
         item.isActive &&
-          'border-l-[3px] border-sidebar-primary bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-        isDisabled &&
-          'cursor-not-allowed text-sidebar-foreground/55 hover:bg-transparent hover:text-sidebar-foreground/55'
+          'border-l-[3px] border-sidebar-primary bg-sidebar-accent text-sidebar-accent-foreground',
+        isDisabled && 'cursor-not-allowed text-sidebar-foreground/55'
       )}
     >
       <Icon
@@ -449,11 +449,10 @@ function CollapsedSidebarContent({
               onClick={() => onActionClick(item)}
               disabled={isDisabled}
               className={cn(
-                'flex h-10 w-10 items-center justify-center rounded-xl text-sidebar-foreground transition-colors hover:bg-muted hover:text-foreground',
-                item.isActive &&
-                  'bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                isDisabled &&
-                  'cursor-not-allowed text-sidebar-foreground/45 hover:bg-transparent hover:text-sidebar-foreground/45'
+                'flex h-10 w-10 items-center justify-center rounded-xl text-sidebar-foreground transition-colors',
+                !item.isActive && !isDisabled && 'hover:bg-muted hover:text-foreground',
+                item.isActive && 'bg-sidebar-accent text-sidebar-accent-foreground',
+                isDisabled && 'cursor-not-allowed text-sidebar-foreground/45'
               )}
               aria-label={label}
               title={isDisabled ? item.disabledReason : label}
