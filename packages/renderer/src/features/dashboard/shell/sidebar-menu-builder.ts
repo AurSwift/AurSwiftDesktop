@@ -132,16 +132,17 @@ export function buildSidebarMenu({
             return null
           }
 
-          const mappedViewId = toMappedViewId(mapActionToView(feature.id, action.id))
-          const actionIsActive = mappedViewId === currentViewId
-
-          if (actionIsActive && !activeSelection) {
-            activeSelection = { featureId: feature.id, actionId: action.id }
-          }
-
           let disabledReason = featureDisabledReason
           if (!disabledReason && !isActionHandled(feature.id, action.id)) {
             disabledReason = 'Not available yet'
+          }
+
+          const mappedViewId = toMappedViewId(mapActionToView(feature.id, action.id))
+          const actionIsActive =
+            !activeSelection && !disabledReason && mappedViewId === currentViewId
+
+          if (actionIsActive) {
+            activeSelection = { featureId: feature.id, actionId: action.id }
           }
 
           return buildActionItem({

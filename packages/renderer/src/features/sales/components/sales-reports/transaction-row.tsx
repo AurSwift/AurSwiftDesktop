@@ -4,27 +4,22 @@
  * Individual transaction row for the table.
  * Handles display of transaction data and expand/collapse functionality.
  */
+import { CheckCircle, ChevronDown, ChevronRight, RefreshCw, XCircle } from 'lucide-react'
 
-import { Badge } from "@/components/ui/badge";
-import { TableCell, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import {
-  CheckCircle,
-  RefreshCw,
-  XCircle,
-  ChevronDown,
-  ChevronRight,
-} from "lucide-react";
-import { cn } from "@/shared/utils/cn";
-import type { Transaction } from "./sales-reports-transaction-list";
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { TableCell, TableRow } from '@/components/ui/table'
+import { cn } from '@/shared/utils/cn'
+
+import type { Transaction } from './sales-reports-transaction-list'
 
 export interface TransactionRowProps {
-  transaction: Transaction;
-  isExpanded: boolean;
-  onToggleExpand: () => void;
-  showItemsColumn?: boolean;
+  transaction: Transaction
+  isExpanded: boolean
+  onToggleExpand: () => void
+  showItemsColumn?: boolean
   /** When true, render only table cells (no TableRow). Used when embedding in a row with checkbox/actions. */
-  cellsOnly?: boolean;
+  cellsOnly?: boolean
 }
 
 export function TransactionRow({
@@ -34,117 +29,112 @@ export function TransactionRow({
   showItemsColumn = true,
   cellsOnly = false,
 }: TransactionRowProps) {
-  const getTypeIcon = (type: Transaction["type"]) => {
+  const getTypeIcon = (type: Transaction['type']) => {
     switch (type) {
-      case "sale":
-        return <CheckCircle className="h-4 w-4" />;
-      case "refund":
-        return <RefreshCw className="h-4 w-4" />;
-      case "void":
-        return <XCircle className="h-4 w-4" />;
+      case 'sale':
+        return <CheckCircle className="h-4 w-4" />
+      case 'refund':
+        return <RefreshCw className="h-4 w-4" />
+      case 'void':
+        return <XCircle className="h-4 w-4" />
     }
-  };
+  }
 
-  const getTypeBadgeColor = (type: Transaction["type"]) => {
+  const getTypeBadgeColor = (type: Transaction['type']) => {
     switch (type) {
-      case "sale":
-        return "bg-green-100 text-green-700 border-green-200";
-      case "refund":
-        return "bg-red-100 text-red-700 border-red-200";
-      case "void":
-        return "bg-amber-100 text-amber-700 border-amber-200";
+      case 'sale':
+        return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+      case 'refund':
+        return 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+      case 'void':
+        return 'border-primary/35 bg-primary/10 text-primary'
     }
-  };
+  }
 
-  const getPaymentMethodBadgeColor = (method: Transaction["paymentMethod"]) => {
+  const getPaymentMethodBadgeColor = (method: Transaction['paymentMethod']) => {
     switch (method) {
-      case "cash":
-        return "bg-amber-50 text-amber-700 border-amber-200";
-      case "card":
-        return "bg-blue-50 text-blue-700 border-blue-200";
-      case "mixed":
-        return "bg-purple-50 text-purple-700 border-purple-200";
+      case 'cash':
+        return 'border-primary/35 bg-primary/10 text-primary'
+      case 'card':
+        return 'border-sky-500/30 bg-sky-500/10 text-sky-300'
+      case 'mixed':
+        return 'border-violet-500/30 bg-violet-500/10 text-violet-300'
     }
-  };
+  }
 
   const dataCells = (
     <>
-      <TableCell className="w-20">
-          <div
+      <TableCell className="w-20 px-4">
+        <div
+          className={cn(
+            'flex items-center justify-center w-8 h-8 rounded-full border',
+            getTypeBadgeColor(transaction.type)
+          )}
+        >
+          {getTypeIcon(transaction.type)}
+        </div>
+      </TableCell>
+      <TableCell className="px-4 font-bold text-foreground">#{transaction.receiptNumber}</TableCell>
+      <TableCell className="px-4 text-sm text-muted-foreground">
+        {new Date(transaction.timestamp).toLocaleString()}
+      </TableCell>
+      {showItemsColumn && (
+        <TableCell className="hidden px-4 text-sm text-muted-foreground sm:table-cell">
+          {transaction.items.length} item
+          {transaction.items.length !== 1 ? 's' : ''}
+        </TableCell>
+      )}
+      <TableCell className="px-4">
+        <div className="flex flex-wrap items-center gap-1">
+          <Badge
+            variant="outline"
             className={cn(
-              "flex items-center justify-center w-8 h-8 rounded-full",
-              getTypeBadgeColor(transaction.type),
+              'text-xs font-bold uppercase tracking-wider',
+              getPaymentMethodBadgeColor(transaction.paymentMethod)
             )}
           >
-            {getTypeIcon(transaction.type)}
-          </div>
-        </TableCell>
-        <TableCell className="font-medium">
-          #{transaction.receiptNumber}
-        </TableCell>
-        <TableCell className="text-sm text-muted-foreground">
-          {new Date(transaction.timestamp).toLocaleString()}
-        </TableCell>
-        {showItemsColumn && (
-          <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
-            {transaction.items.length} item
-            {transaction.items.length !== 1 ? "s" : ""}
-          </TableCell>
-        )}
-        <TableCell>
-          <div className="flex flex-wrap items-center gap-1">
+            {transaction.paymentMethod}
+          </Badge>
+          {transaction.type === 'refund' && (
             <Badge
               variant="outline"
-              className={cn(
-                "text-xs uppercase",
-                getPaymentMethodBadgeColor(transaction.paymentMethod),
-              )}
+              className="border-rose-500/30 bg-rose-500/10 text-xs font-bold text-rose-300"
             >
-              {transaction.paymentMethod}
+              REFUNDED
             </Badge>
-            {transaction.type === "refund" && (
-              <Badge
-                variant="outline"
-                className="bg-red-50 text-red-700 border-red-300 text-xs"
-              >
-                REFUNDED
-              </Badge>
-            )}
-            {transaction.type === "void" && (
-              <Badge
-                variant="outline"
-                className="bg-amber-50 text-amber-700 border-amber-300 text-xs"
-              >
-                VOIDED
-              </Badge>
-            )}
-          </div>
-        </TableCell>
-        <TableCell className="text-right">
-          <div
-            className={cn(
-              "font-semibold",
-              transaction.type === "sale" ? "text-green-700" : "text-red-700",
-            )}
-          >
-            {transaction.type === "sale"
-              ? `+£${Math.abs(transaction.total).toFixed(2)}`
-              : `-£${Math.abs(transaction.total).toFixed(2)}`}
-          </div>
-        </TableCell>
+          )}
+          {transaction.type === 'void' && (
+            <Badge
+              variant="outline"
+              className="border-primary/35 bg-primary/10 text-xs font-bold text-primary"
+            >
+              VOIDED
+            </Badge>
+          )}
+        </div>
+      </TableCell>
+      <TableCell className="px-4 text-right">
+        <div
+          className={cn(
+            'font-semibold',
+            transaction.type === 'sale' ? 'text-emerald-300' : 'text-rose-300'
+          )}
+        >
+          {transaction.type === 'sale'
+            ? `+£${Math.abs(transaction.total).toFixed(2)}`
+            : `-£${Math.abs(transaction.total).toFixed(2)}`}
+        </div>
+      </TableCell>
     </>
-  );
+  )
 
   if (cellsOnly) {
-    return dataCells;
+    return dataCells
   }
 
   return (
     <TableRow
-      className={cn(
-        "cursor-pointer hover:bg-muted/50",
-        isExpanded && "bg-muted/30",
-      )}
+      className={cn('cursor-pointer hover:bg-muted/50', isExpanded && 'bg-muted/30')}
       onClick={onToggleExpand}
     >
       <TableCell className="w-12">
@@ -152,19 +142,15 @@ export function TransactionRow({
           variant="ghost"
           size="sm"
           className="h-6 w-6 p-0"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleExpand();
+          onClick={e => {
+            e.stopPropagation()
+            onToggleExpand()
           }}
         >
-          {isExpanded ? (
-            <ChevronDown className="h-4 w-4" />
-          ) : (
-            <ChevronRight className="h-4 w-4" />
-          )}
+          {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </Button>
       </TableCell>
       {dataCells}
     </TableRow>
-  );
+  )
 }
